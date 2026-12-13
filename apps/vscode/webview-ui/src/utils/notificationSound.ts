@@ -89,7 +89,8 @@ function playSoundFile(url: string, volume: number): void {
  * Plays the selected notification sound.
  *
  * Falls back to the synthesized ping when the sound is the "synth" option, has no
- * URL, or the selected file is not in the loaded sound list.
+ * URL, the selected file is not in the loaded sound list, or the file cannot be
+ * decoded by the host's media stack.
  */
 export function playNotificationSound(sound: NotificationSound | undefined, volumePercent: number): void {
 	const volume = clampVolume(volumePercent)
