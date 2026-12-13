@@ -1,6 +1,7 @@
 import * as path from "path"
 import * as vscode from "vscode"
 import { Controller } from "@/core/controller"
+import { sendNotificationSoundEvent } from "@/core/controller/ui/subscribeToNotificationSound"
 import { HostProvider } from "@/hosts/host-provider"
 import { buildApiHandlerWithHostContext } from "@/sdk/sdk-api-handler"
 import { ShowMessageType } from "@/shared/proto/host/window"
@@ -102,7 +103,10 @@ export async function generateCommitMsg(controller: Controller, scm?: vscode.Sou
 				throw new Error("Repository not found for provided SCM")
 			}
 
-			await generateCommitMsgForRepository(controller, repository)
+			const generated = await generateCommitMsgForRepository(controller, repository)
+			if (generated) {
+				await sendNotificationSoundEvent()
+			}
 			return
 		}
 
@@ -130,7 +134,10 @@ async function orchestrateWorkspaceCommitMsgGeneration(controller: Controller, r
 	if (reposWithChanges.length === 1) {
 		// Only one repo with changes, generate for it
 		const repo = reposWithChanges[0]
-		await generateCommitMsgForRepository(controller, repo)
+		const generated = await generateCommitMsgForRepository(controller, repo)
+		if (generated) {
+			await sendNotificationSoundEvent()
+		}
 		return
 	}
 
@@ -143,16 +150,23 @@ async function orchestrateWorkspaceCommitMsgGeneration(controller: Controller, r
 
 	if (selection.repo === null) {
 		// Generate for all repositories with changes
+		let generatedAny = false
 		for (const repo of reposWithChanges) {
 			try {
-				await generateCommitMsgForRepository(controller, repo)
+				generatedAny = (await generateCommitMsgForRepository(controller, repo)) || generatedAny
 			} catch (error) {
 				Logger.error(`Failed to generate commit message for ${repo.rootUri.fsPath}:`, error)
 			}
 		}
+		if (generatedAny) {
+			await sendNotificationSoundEvent()
+		}
 	} else {
 		// Generate for selected repository
-		await generateCommitMsgForRepository(controller, selection.repo)
+		const generated = await generateCommitMsgForRepository(controller, selection.repo)
+		if (generated) {
+			await sendNotificationSoundEvent()
+		}
 	}
 }
 
@@ -192,7 +206,7 @@ async function promptRepoSelection(repos: GitRepository[]): Promise<RepoSelectio
 	})
 }
 
-async function generateCommitMsgForRepository(controller: Controller, repository: GitRepository) {
+async function generateCommitMsgForRepository(controller: Controller, repository: GitRepository): Promise<boolean> {
 	const inputBox = repository.inputBox
 	const repoPath = repository.rootUri.fsPath
 	const gitDiff = await getGitDiffStagedFirst(repoPath)
@@ -201,7 +215,7 @@ async function generateCommitMsgForRepository(controller: Controller, repository
 		throw new Error(`No changes in repository ${repoPath.split(path.sep).pop() || "repository"} for commit message`)
 	}
 
-	await vscode.window.withProgress(
+	return vscode.window.withProgress(
 		{
 			location: vscode.ProgressLocation.SourceControl,
 			title: `Generating commit message for ${repoPath.split(path.sep).pop() || "repository"}...`,
@@ -211,7 +225,11 @@ async function generateCommitMsgForRepository(controller: Controller, repository
 	)
 }
 
-export async function performCommitMsgGeneration(controller: Controller, gitDiff: string, inputBox: GitRepositoryInputBox) {
+export async function performCommitMsgGeneration(
+	controller: Controller,
+	gitDiff: string,
+	inputBox: GitRepositoryInputBox,
+): Promise<boolean> {
 	// This generation's cancel handle, registered before the first await. The
 	// SCM stop action is live as soon as the context key flips, so a handle
 	// registered after resolving the host identity or loading the rules would
@@ -284,16 +302,19 @@ export async function performCommitMsgGeneration(controller: Controller, gitDiff
 				"The model returned an empty response. Check that the selected provider and model are configured correctly.",
 			)
 		}
+
+		return true
 	} catch (error) {
 		// A cancel is what the user asked for, not a failure to report.
 		if (abortController.signal.aborted) {
-			return
+			return false
 		}
 		const errorMessage = error instanceof Error ? error.message : String(error)
 		HostProvider.window.showMessage({
 			type: ShowMessageType.ERROR,
 			message: `Failed to generate commit message: ${errorMessage}`,
 		})
+		return false
 	} finally {
 		// The button shows Stop while any generation runs, not just this one.
 		activeCommitGenerations.delete(abortController)

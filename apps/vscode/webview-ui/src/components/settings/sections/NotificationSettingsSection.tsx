@@ -61,7 +61,7 @@ const NotificationSettingsSection = () => {
 			<div className="text-xs font-medium text-foreground/80 uppercase tracking-wider">Audio Notifications</div>
 
 			<div className="flex items-center justify-between w-full">
-				<label htmlFor="notification-sound-enabled">Play a sound when a task finishes</label>
+				<label htmlFor="notification-sound-enabled">Play a sound when Cline finishes</label>
 				<Switch
 					checked={!!notificationSoundEnabled}
 					id="notification-sound-enabled"
@@ -70,7 +70,8 @@ const NotificationSettingsSection = () => {
 				/>
 			</div>
 			<p className="text-xs text-description">
-				Plays an audio alert when Cline finishes a task in Plan or Act mode, so you can step away while it works.
+				Plays an audio alert when Cline finishes a task or generates a commit message, so you can step away while it
+				works.
 			</p>
 
 			{notificationSoundEnabled && (

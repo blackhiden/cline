@@ -5,6 +5,7 @@ import ChatView from "./components/chat/ChatView"
 import HistoryView from "./components/history/HistoryView"
 import MarketplaceView from "./components/marketplace/MarketplaceView"
 import McpView from "./components/mcp/configuration/McpConfigurationView"
+import { NotificationSoundEventPlayer } from "./components/notifications/NotificationSoundEventPlayer"
 import { TaskCompletionSound } from "./components/notifications/TaskCompletionSound"
 import { openClinePassSubscriptionIfPending } from "./components/onboarding/clinePassSubscribe"
 import OnboardingView from "./components/onboarding/OnboardingView"
@@ -86,6 +87,7 @@ const AppContent = () => {
 	return (
 		<div className="flex h-screen w-full flex-col">
 			<TaskCompletionSound />
+			<NotificationSoundEventPlayer />
 			{(accountSwitch || accountSwitchError) && !showAccount && (
 				<div className="z-50 bg-editor-background p-2 text-xs" role="status">
 					{accountSwitch
