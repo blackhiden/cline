@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-SESSION="cline-dev"
+SESSION="claude-dev"
 WORKSPACE="${CLINE_WORKSPACE:-$(cd "$(dirname "$0")/.." && pwd)}"
 ENVIRONMENT="${CLINE_ENVIRONMENT:-production}"
 

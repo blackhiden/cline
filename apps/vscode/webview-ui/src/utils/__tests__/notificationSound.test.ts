@@ -8,13 +8,28 @@ type FakeOscillator = {
 	stop: ReturnType<typeof vi.fn>
 }
 
+type FakeBufferSource = {
+	buffer: unknown
+	connect: ReturnType<typeof vi.fn>
+	start: ReturnType<typeof vi.fn>
+}
+
 class FakeAudioContext {
 	static instances: FakeAudioContext[] = []
-	state = "running"
+	static initialState = "running"
+	static resumeImpl: () => Promise<void> = () => Promise.resolve()
+	static decodeImpl: () => Promise<unknown> = () => Promise.resolve({})
+	state = FakeAudioContext.initialState
 	currentTime = 0
 	destination = {}
 	oscillators: FakeOscillator[] = []
-	resume = vi.fn().mockResolvedValue(undefined)
+	bufferSources: FakeBufferSource[] = []
+	resume = vi.fn(() =>
+		FakeAudioContext.resumeImpl().then(() => {
+			this.state = "running"
+		}),
+	)
+	decodeAudioData = vi.fn(() => FakeAudioContext.decodeImpl())
 
 	constructor() {
 		FakeAudioContext.instances.push(this)
@@ -41,6 +56,16 @@ class FakeAudioContext {
 		}
 		this.oscillators.push(oscillator)
 		return oscillator
+	}
+
+	createBufferSource(): FakeBufferSource {
+		const source: FakeBufferSource = {
+			buffer: undefined,
+			connect: vi.fn(),
+			start: vi.fn(),
+		}
+		this.bufferSources.push(source)
+		return source
 	}
 }
 
@@ -79,6 +104,9 @@ async function loadModule() {
 describe("playNotificationSound", () => {
 	beforeEach(() => {
 		FakeAudioContext.instances = []
+		FakeAudioContext.initialState = "running"
+		FakeAudioContext.resumeImpl = () => Promise.resolve()
+		FakeAudioContext.decodeImpl = () => Promise.resolve({})
 		FakeAudio.instances = []
 		FakeAudio.playImpl = () => Promise.resolve()
 		vi.stubGlobal("AudioContext", FakeAudioContext)
@@ -99,6 +127,28 @@ describe("playNotificationSound", () => {
 		expect(FakeAudio.instances).toHaveLength(0)
 		expect(FakeAudioContext.instances).toHaveLength(1)
 		expect(FakeAudioContext.instances[0].oscillators).toHaveLength(2)
+	})
+
+	it("schedules the synthesized ping after a suspended audio context resumes", async () => {
+		FakeAudioContext.initialState = "suspended"
+		const { playNotificationSound } = await loadModule()
+
+		playNotificationSound(undefined, 50)
+
+		expect(FakeAudioContext.instances[0].resume).toHaveBeenCalledOnce()
+		expect(FakeAudioContext.instances[0].oscillators).toHaveLength(0)
+		await vi.waitFor(() => {
+			expect(FakeAudioContext.instances[0].oscillators).toHaveLength(2)
+		})
+	})
+
+	it("unlocks the shared audio context on demand", async () => {
+		FakeAudioContext.initialState = "suspended"
+		const { unlockNotificationAudio } = await loadModule()
+
+		unlockNotificationAudio()
+
+		expect(FakeAudioContext.instances[0].resume).toHaveBeenCalledOnce()
 	})
 
 	it("plays the synthesized ping for the special 'synth' sound", async () => {
@@ -143,14 +193,42 @@ describe("playNotificationSound", () => {
 		expect(FakeAudio.instances[2].volume).toBeCloseTo(0.5)
 	})
 
-	it("falls back to the synthesized ping when the file cannot be played", async () => {
+	it("plays the bundled file through Web Audio when HTMLAudio playback is rejected", async () => {
+		FakeAudio.playImpl = () => Promise.reject(new Error("NotAllowedError"))
 		const { playNotificationSound } = await loadModule()
-		FakeAudio.playImpl = () => Promise.reject(new Error("NotSupportedError"))
 
 		playNotificationSound({ name: "anime-ahh.mp3", url: "data:audio/mpeg;base64,AAAA" }, 50)
 
 		await vi.waitFor(() => {
 			expect(FakeAudioContext.instances).toHaveLength(1)
+			expect(FakeAudioContext.instances[0].bufferSources).toHaveLength(1)
+			expect(FakeAudioContext.instances[0].oscillators).toHaveLength(0)
+		})
+	})
+
+	it("falls back to the synthesized ping when the file cannot be played", async () => {
+		const { playNotificationSound } = await loadModule()
+		FakeAudio.playImpl = () => Promise.reject(new Error("NotSupportedError"))
+		FakeAudioContext.decodeImpl = () => Promise.reject(new Error("decode failed"))
+
+		playNotificationSound({ name: "anime-ahh.mp3", url: "data:audio/mpeg;base64,AAAA" }, 50)
+
+		await vi.waitFor(() => {
+			expect(FakeAudioContext.instances).toHaveLength(1)
+			expect(FakeAudioContext.instances[0].oscillators).toHaveLength(2)
+		})
+	})
+
+	it("plays the fallback after resuming when file playback fails", async () => {
+		FakeAudioContext.initialState = "suspended"
+		FakeAudio.playImpl = () => Promise.reject(new Error("NotSupportedError"))
+		FakeAudioContext.decodeImpl = () => Promise.reject(new Error("decode failed"))
+		const { playNotificationSound } = await loadModule()
+
+		playNotificationSound({ name: "anime-ahh.mp3", url: "data:audio/mpeg;base64,AAAA" }, 50)
+
+		await vi.waitFor(() => {
+			expect(FakeAudioContext.instances[0].resume).toHaveBeenCalledOnce()
 			expect(FakeAudioContext.instances[0].oscillators).toHaveLength(2)
 		})
 	})

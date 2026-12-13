@@ -319,6 +319,9 @@ service UiService {
   // Tracks intent signals before task creation or first model activity
   rpc trackIntent(IntentEvent) returns (Empty);
 
+  // Subscribe to notification sound events (e.g. after generating a commit message)
+  rpc subscribeToNotificationSound(EmptyRequest) returns (stream Empty);
+
   // Returns the notification sounds bundled with the extension (name + webview URL)
   rpc getNotificationSounds(EmptyRequest) returns (NotificationSoundList);
 }

@@ -117,13 +117,13 @@ jobs:
             # `vsce package` runs the `vscode:prepublish` script, which is the
             # full `bun run package` build (check-types + lint + build:production).
             - name: Package VSIX
-              run: vsce package --no-dependencies --allow-package-secrets sendgrid --out "cline-dev-${{ steps.version.outputs.version }}.vsix"
+              run: vsce package --no-dependencies --allow-package-secrets sendgrid --out "claude-dev-${{ steps.version.outputs.version }}.vsix"
 
             - name: Upload VSIX artifact
               uses: actions/upload-artifact@v4
               with:
-                  name: cline-dev-vsix-${{ steps.version.outputs.version }}
-                  path: apps/vscode/cline-dev-${{ steps.version.outputs.version }}.vsix
+                  name: claude-dev-vsix-${{ steps.version.outputs.version }}
+                  path: apps/vscode/claude-dev-${{ steps.version.outputs.version }}.vsix
                   if-no-files-found: error
 
     release:
@@ -134,7 +134,7 @@ jobs:
             - name: Download VSIX artifact
               uses: actions/download-artifact@v4
               with:
-                  name: cline-dev-vsix-${{ needs.build.outputs.version }}
+                  name: claude-dev-vsix-${{ needs.build.outputs.version }}
                   path: dist
 
             - name: Create GitHub Release

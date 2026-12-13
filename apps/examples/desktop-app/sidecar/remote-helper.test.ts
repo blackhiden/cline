@@ -93,7 +93,7 @@ it("only offers a thin bundled macOS CLI to Mac remotes of its own architecture"
 });
 
 it("uses the compiled CLI for Mac remotes under tauri dev on macOS", () => {
-	const root = mkdtempSync(join(tmpdir(), "cline-dev-helpers-"));
+	const root = mkdtempSync(join(tmpdir(), "claude-dev-helpers-"));
 	try {
 		const bin = join(root, "src-tauri", "bin");
 		mkdirSync(bin, { recursive: true });
