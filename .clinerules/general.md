@@ -19,6 +19,7 @@ This file is the secret sauce for working effectively in this codebase. It captu
 - When reading a configuration files that users may edit, use `readFileStrippingUtf8Bom`, `readFileSyncStrippingUtf8Bom`, or `stripUtf8Bom` from `@cline/shared/node`. DON'T strip byte order marks of user files handled by tools/passed to models.
 - When creating PRs, contributors should not create changelog-entry files. Maintainers handle release versioning and changelog curation during the release process.
 - When adding new feature flags, see this PR as a reference https://github.com/cline/cline/pull/7566
+- **Audio in the VS Code webview**: VS Code's Electron ships a minimal `libffmpeg.so` that only decodes **MP3, WAV, FLAC, and OGG/Vorbis**. It has **no Matroska/WebM demuxer and no Opus/AAC decoder**, so `data:audio/webm` (and `.ogg`/`.m4a` containing Opus/AAC) fail with `NotSupportedError: Failed to load because no supported source was found` / `DEMUXER_ERROR_COULD_NOT_OPEN`. `canPlayType("audio/webm; codecs=opus")` misleadingly returns `"probably"`. Bundle notification/media sounds as MP3 or WAV.
 - Additional instructions about making requests: @.clinerules/network.md
 
 ## Searching the Codebase — Avoiding Build Output

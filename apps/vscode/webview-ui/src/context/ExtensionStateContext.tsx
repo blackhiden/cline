@@ -331,7 +331,7 @@ export const ExtensionStateContextProvider: React.FC<{
 		multiRootSetting: { user: false, featureFlag: false },
 		hooksEnabled: false,
 		notificationSoundEnabled: true,
-		notificationSoundFile: "anime-ahh.webm",
+		notificationSoundFile: "anime-ahh.mp3",
 		notificationSoundVolume: 50,
 		notificationSoundMuteWhenFocused: false,
 		notificationSoundMuteInPlanMode: false,

@@ -65,7 +65,6 @@ function playSynthPing(volume: number): void {
 
 /** Plays a bundled sound file at the given volume (0..1). */
 function playSoundFile(url: string, volume: number): void {
-	console.log("[notificationSound] url length:", url.length, "prefix:", url.slice(0, 40), "suffix:", url.slice(-16))
 	const audio = new Audio(url)
 	audio.volume = volume
 	// Keep a reference until playback ends so the element isn't garbage-collected
@@ -79,6 +78,10 @@ function playSoundFile(url: string, volume: number): void {
 	audio.play().catch((error) => {
 		console.error("Failed to play notification sound:", error)
 		cleanup()
+		// The host's media stack may not decode the selected file (e.g. VS Code's
+		// Electron ffmpeg build has no WebM/Opus support). Fall back to the
+		// synthesized ping so the user still gets an audible alert.
+		playSynthPing(volume)
 	})
 }
 

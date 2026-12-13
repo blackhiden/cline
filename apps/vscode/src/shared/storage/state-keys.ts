@@ -292,7 +292,12 @@ const USER_SETTINGS_FIELDS = {
 
 	// Audio notification settings (played in the webview when a task finishes)
 	notificationSoundEnabled: { default: true as boolean },
-	notificationSoundFile: { default: "anime-ahh.webm" as string },
+	notificationSoundFile: {
+		default: "anime-ahh.mp3" as string,
+		// Bundled sounds are MP3 because VS Code's Electron ffmpeg build cannot
+		// demux WebM/Opus. Map legacy ".webm" selections to their ".mp3" equivalent.
+		transform: (v: any) => (typeof v === "string" ? v.replace(/\.webm$/i, ".mp3") : v),
+	},
 	notificationSoundVolume: { default: 50 as number },
 	notificationSoundMuteWhenFocused: { default: false as boolean },
 	notificationSoundMuteInPlanMode: { default: false as boolean },

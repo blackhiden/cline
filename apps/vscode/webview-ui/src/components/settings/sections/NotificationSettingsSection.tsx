@@ -80,7 +80,7 @@ const NotificationSettingsSection = () => {
 						<div className="flex items-center gap-2">
 							<Select
 								onValueChange={(value) => updateSetting("notificationSoundFile", value)}
-								value={notificationSoundFile ?? "anime-ahh.webm"}>
+								value={notificationSoundFile ?? "anime-ahh.mp3"}>
 								<SelectTrigger className="flex-1">
 									<SelectValue />
 								</SelectTrigger>

@@ -10,6 +10,9 @@ import type { Controller } from ".."
 const SOUNDS_DIR = path.join("assets", "notification", "sounds")
 
 /** Audio file extensions we expose as selectable notification sounds. */
+// NOTE: VS Code's Electron ffmpeg build only decodes MP3 and WAV (it has no
+// Matroska/WebM demuxer and no Opus/AAC decoder), so bundled sounds must be
+// MP3 or WAV. Other hosts may support more formats.
 const SOUND_EXTENSIONS = new Set([".webm", ".mp3", ".wav", ".ogg", ".m4a"])
 
 /** MIME type per extension, used to build the data URL. */

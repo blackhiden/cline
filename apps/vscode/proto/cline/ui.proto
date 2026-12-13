@@ -253,7 +253,7 @@ message IntentEvent {
 
 // A selectable notification sound bundled with the extension.
 message NotificationSound {
-  // File name (e.g. "anime-ahh.webm") or the special value "synth" for the built-in ping.
+  // File name (e.g. "anime-ahh.mp3") or the special value "synth" for the built-in ping.
   string name = 1;
   // Webview-accessible URL for the sound file. Empty for the "synth" option.
   string url = 2;
@@ -303,7 +303,6 @@ service UiService {
 
   // Initialize webview when it launches
   rpc initializeWebview(EmptyRequest) returns (Empty);
-
 
   // Subscribe to show webview events
   rpc subscribeToShowWebview(EmptyRequest) returns (stream ShowWebviewEvent);
