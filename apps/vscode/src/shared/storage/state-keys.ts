@@ -290,6 +290,14 @@ const USER_SETTINGS_FIELDS = {
 	optOutOfRemoteConfig: { default: false as boolean },
 	showFeatureTips: { default: false as boolean },
 
+	// Audio notification settings (played in the webview when a task finishes)
+	notificationSoundEnabled: { default: true as boolean },
+	notificationSoundFile: { default: "anime-ahh.webm" as string },
+	notificationSoundVolume: { default: 50 as number },
+	notificationSoundMuteWhenFocused: { default: false as boolean },
+	notificationSoundMuteInPlanMode: { default: false as boolean },
+	notificationSoundMuteInActMode: { default: false as boolean },
+
 	// OpenTelemetry configuration
 	openTelemetryEnabled: { default: true as boolean },
 	openTelemetryMetricsExporter: { default: undefined as string | undefined },
