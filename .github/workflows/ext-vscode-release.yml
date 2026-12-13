@@ -19,9 +19,9 @@ name: ext-vscode-release
 # .vsix.
 
 on:
-    # push:
-    #     tags:
-    #         - "v*"
+    push:
+        tags:
+            - "v*"
     workflow_dispatch:
         inputs:
             tag:
