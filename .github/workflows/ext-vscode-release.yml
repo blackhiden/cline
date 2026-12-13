@@ -34,13 +34,16 @@ on:
                 default: false
                 type: boolean
 
-run-name: "Release ${{ inputs.tag }}"
+# Resolve the release tag from either the manual-dispatch input or, on a tag
+# push, the pushed tag itself (github.ref_name). `inputs.tag` is empty for
+# push-triggered runs, so every tag reference below uses this same fallback.
+run-name: "Release ${{ inputs.tag || github.ref_name }}"
 
 permissions:
     contents: write
 
 concurrency:
-    group: ext-vscode-release-${{ inputs.tag }}
+    group: ext-vscode-release-${{ inputs.tag || github.ref_name }}
     cancel-in-progress: false
 
 jobs:
@@ -104,7 +107,10 @@ jobs:
             - name: Resolve and verify version
               id: version
               env:
-                  TAG: ${{ inputs.tag }}
+                  # On workflow_dispatch this is the `tag` input; on a tag push
+                  # it is the pushed tag (github.ref_name). Without the fallback
+                  # TAG is empty on push-triggered runs and the check below fails.
+                  TAG: ${{ inputs.tag || github.ref_name }}
               run: |
                   VERSION=$(node -p "require('./package.json').version")
                   if [[ "$TAG" != "v$VERSION" ]]; then
@@ -140,7 +146,7 @@ jobs:
             - name: Create GitHub Release
               uses: softprops/action-gh-release@v2
               with:
-                  tag_name: ${{ inputs.tag }}
+                  tag_name: ${{ inputs.tag || github.ref_name }}
                   files: dist/*.vsix
                   generate_release_notes: true
                   prerelease: ${{ inputs.prerelease || false }}
