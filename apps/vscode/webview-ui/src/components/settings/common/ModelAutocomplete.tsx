@@ -4,6 +4,7 @@ import Fuse from "fuse.js"
 import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react"
 import styled from "styled-components"
 import { highlight } from "../../history/HistoryView"
+import { filterRecentModelIds, readRecentModelIds, recordRecentModelId } from "./recentModels"
 
 interface ModelAutocompleteProps {
 	models: Record<string, ModelInfo>
@@ -27,6 +28,7 @@ export const ModelAutocomplete = ({
 	const [searchTerm, setSearchTerm] = useState(selectedModelId || "")
 	const [isDropdownVisible, setIsDropdownVisible] = useState(false)
 	const [selectedIndex, setSelectedIndex] = useState(-1)
+	const [recentModelIds, setRecentModelIds] = useState<string[]>(() => readRecentModelIds())
 	const dropdownRef = useRef<HTMLDivElement>(null)
 	const itemRefs = useRef<(HTMLDivElement | null)[]>([])
 	const dropdownListRef = useRef<HTMLDivElement>(null)
@@ -58,6 +60,8 @@ export const ModelAutocomplete = ({
 		return Object.keys(models).sort((a, b) => a.localeCompare(b))
 	}, [models])
 
+	const visibleRecentModelIds = useMemo(() => filterRecentModelIds(recentModelIds, modelIds), [recentModelIds, modelIds])
+
 	const searchableItems = useMemo(() => {
 		return modelIds.map((id) => ({
 			id,
@@ -86,6 +90,7 @@ export const ModelAutocomplete = ({
 
 	const handleModelChange = (newModelId: string) => {
 		setSearchTerm(newModelId)
+		setRecentModelIds(recordRecentModelId(newModelId))
 		const modelInfo = models[newModelId]
 		onChange(newModelId, modelInfo)
 	}
@@ -156,6 +161,24 @@ export const ModelAutocomplete = ({
 				<label htmlFor={inputId}>
 					<span style={{ fontWeight: 500 }}>{label}</span>
 				</label>
+
+				{visibleRecentModelIds.length > 0 && (
+					<div className="mb-2 rounded border border-(--vscode-panel-border) p-2">
+						<div className="mb-1 text-xs text-(--vscode-descriptionForeground)">Recent models</div>
+						<div className="flex flex-wrap gap-1">
+							{visibleRecentModelIds.map((modelId) => (
+								<button
+									className="cursor-pointer rounded border border-(--vscode-panel-border) bg-(--vscode-button-secondaryBackground) px-2 py-0.5 text-xs text-(--vscode-button-secondaryForeground) hover:bg-(--vscode-button-secondaryHoverBackground)"
+									key={modelId}
+									onClick={() => handleModelChange(modelId)}
+									title={modelId}
+									type="button">
+									{modelId}
+								</button>
+							))}
+						</div>
+					</div>
+				)}
 
 				<DropdownWrapper ref={dropdownRef}>
 					<VSCodeTextField

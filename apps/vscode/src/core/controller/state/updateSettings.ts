@@ -268,6 +268,26 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 			controller.stateManager.setGlobalState("showFeatureTips", request.showFeatureTips)
 		}
 
+		// Update audio notification settings
+		if (request.notificationSoundEnabled !== undefined) {
+			controller.stateManager.setGlobalState("notificationSoundEnabled", request.notificationSoundEnabled)
+		}
+		if (request.notificationSoundFile !== undefined) {
+			controller.stateManager.setGlobalState("notificationSoundFile", request.notificationSoundFile)
+		}
+		if (request.notificationSoundVolume !== undefined) {
+			controller.stateManager.setGlobalState("notificationSoundVolume", request.notificationSoundVolume)
+		}
+		if (request.notificationSoundMuteWhenFocused !== undefined) {
+			controller.stateManager.setGlobalState("notificationSoundMuteWhenFocused", request.notificationSoundMuteWhenFocused)
+		}
+		if (request.notificationSoundMuteInPlanMode !== undefined) {
+			controller.stateManager.setGlobalState("notificationSoundMuteInPlanMode", request.notificationSoundMuteInPlanMode)
+		}
+		if (request.notificationSoundMuteInActMode !== undefined) {
+			controller.stateManager.setGlobalState("notificationSoundMuteInActMode", request.notificationSoundMuteInActMode)
+		}
+
 		// Post updated state to webview
 		await controller.postStateToWebview()
 

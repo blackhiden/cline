@@ -1,8 +1,8 @@
 import { type ModelInfo, openAiModelInfoSafeDefaults } from "@shared/api"
-import { VSCodeButton, VSCodeDropdown, VSCodeOption, VSCodeTextField } from "@vscode/webview-ui-toolkit/react"
+import { VSCodeButton, VSCodeTextField } from "@vscode/webview-ui-toolkit/react"
 import { useEffect, useState } from "react"
 import type { ProviderId } from "@/context/ExtensionStateContext"
-import { DropdownContainer } from "../common/ModelSelector"
+import { ModelSelector } from "../common/ModelSelector"
 
 export interface ModelPickerSelection {
 	providerId: ProviderId
@@ -53,11 +53,6 @@ export function ModelPickerWithManualEntry({
 	const showManualEntry =
 		allowsCustomIds && (isManualEntryVisible || !hasModels || isLoading || Boolean(error) || !selectedModelInList)
 
-	// Force VSCodeDropdown to re-initialize after async catalog/selection
-	// hydration, otherwise it ignores the value prop for dynamically rendered
-	// options. https://github.com/microsoft/vscode-webview-ui-toolkit/issues/433
-	const dropdownKey = `${selectedModel.modelId}:${modelIds.join("\u0000")}`
-
 	const commitCustomModel = (modelId: string) => {
 		const trimmed = modelId.trim()
 		if (!trimmed) {
@@ -73,10 +68,6 @@ export function ModelPickerWithManualEntry({
 
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-			<label htmlFor="provider-model-picker">
-				<span className="font-medium">Model</span>
-			</label>
-
 			{isStale && <div role="status">Model list may be stale for the current provider configuration.</div>}
 			{isLoading && <div role="status">Loading models…</div>}
 			{error && (
@@ -86,36 +77,24 @@ export function ModelPickerWithManualEntry({
 			)}
 
 			{hasModels && (
-				<DropdownContainer className="dropdown-container">
-					<VSCodeDropdown
-						aria-label="Model"
-						className="w-full"
-						id="provider-model-picker"
-						key={dropdownKey}
-						onChange={(event) => {
-							const modelId = (event.target as HTMLSelectElement).value
-							if (modelId === "__custom__") {
-								setIsManualEntryVisible(true)
-								return
-							}
-							const modelInfo = models[modelId]
-							if (modelInfo) {
-								setIsManualEntryVisible(false)
-								onSelect({ providerId: selectedModel.providerId, modelId, modelInfo })
-							}
-						}}
-						value={selectedModelInList ? selectedModel.modelId : ""}>
-						{!selectedModelInList && allowsCustomIds && selectedModel.modelId && (
-							<VSCodeOption value="">{selectedModel.modelId} (not in current list)</VSCodeOption>
-						)}
-						{modelIds.map((modelId) => (
-							<VSCodeOption className="break-words whitespace-normal max-w-full" key={modelId} value={modelId}>
-								{modelId}
-							</VSCodeOption>
-						))}
-						{allowsCustomIds && <VSCodeOption value="__custom__">Use custom model ID…</VSCodeOption>}
-					</VSCodeDropdown>
-				</DropdownContainer>
+				<ModelSelector
+					customOption={
+						allowsCustomIds
+							? { label: "Use custom model ID…", onSelect: () => setIsManualEntryVisible(true) }
+							: undefined
+					}
+					label="Model"
+					models={models}
+					onChange={(event) => {
+						const modelId = event.target.value
+						const modelInfo = models[modelId]
+						if (modelInfo) {
+							setIsManualEntryVisible(false)
+							onSelect({ providerId: selectedModel.providerId, modelId, modelInfo })
+						}
+					}}
+					selectedModelId={selectedModel.modelId}
+				/>
 			)}
 
 			{!selectedModelInList && selectedModel.modelId && hasModels && (

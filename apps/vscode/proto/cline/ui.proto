@@ -251,6 +251,18 @@ message IntentEvent {
   int32 text_length = 7;
 }
 
+// A selectable notification sound bundled with the extension.
+message NotificationSound {
+  // File name (e.g. "anime-ahh.mp3") or the special value "synth" for the built-in ping.
+  string name = 1;
+  // Webview-accessible URL for the sound file. Empty for the "synth" option.
+  string url = 2;
+}
+
+message NotificationSoundList {
+  repeated NotificationSound sounds = 1;
+}
+
 // UiService provides methods for managing UI interactions
 service UiService {
   // Scrolls to a specific settings section in the settings view
@@ -292,7 +304,6 @@ service UiService {
   // Initialize webview when it launches
   rpc initializeWebview(EmptyRequest) returns (Empty);
 
-
   // Subscribe to show webview events
   rpc subscribeToShowWebview(EmptyRequest) returns (stream ShowWebviewEvent);
 
@@ -307,4 +318,7 @@ service UiService {
 
   // Tracks intent signals before task creation or first model activity
   rpc trackIntent(IntentEvent) returns (Empty);
+
+  // Returns the notification sounds bundled with the extension (name + webview URL)
+  rpc getNotificationSounds(EmptyRequest) returns (NotificationSoundList);
 }

@@ -6,6 +6,7 @@ import type { UserInfo } from "@shared/proto/cline/account"
 import { EmptyRequest } from "@shared/proto/cline/common"
 import type { OpenRouterCompatibleModelInfo, ProviderModelsResponse } from "@shared/proto/cline/models"
 import type { TerminalProfile } from "@shared/proto/cline/state"
+import type { NotificationSound } from "@shared/proto/cline/ui"
 import { convertProtoToClineMessage } from "@shared/proto-conversions/cline-message"
 import { convertProtoMcpServersToMcpServers } from "@shared/proto-conversions/mcp/mcp-server-conversion"
 import { fromProtobufModels } from "@shared/proto-conversions/models/typeConversion"
@@ -66,6 +67,9 @@ export interface ExtensionStateContextType extends ExtensionState {
 	dismissedBanners?: Array<{ bannerId: string; dismissedAt: number }>
 
 	availableTerminalProfiles: TerminalProfile[]
+
+	/** Bundled notification sounds (name + webview URL) available for task-completion alerts. */
+	notificationSounds: NotificationSound[]
 
 	// View state
 	showMarketplace: boolean
@@ -326,6 +330,12 @@ export const ExtensionStateContextProvider: React.FC<{
 		isMultiRootWorkspace: false,
 		multiRootSetting: { user: false, featureFlag: false },
 		hooksEnabled: false,
+		notificationSoundEnabled: true,
+		notificationSoundFile: "anime-ahh.mp3",
+		notificationSoundVolume: 50,
+		notificationSoundMuteWhenFocused: false,
+		notificationSoundMuteInPlanMode: false,
+		notificationSoundMuteInActMode: false,
 	})
 	const [expandTaskHeader, setExpandTaskHeader] = useState(true)
 	const [didHydrateState, setDidHydrateState] = useState(false)
@@ -356,6 +366,7 @@ export const ExtensionStateContextProvider: React.FC<{
 	const [latestModelRequestIdByProvider, setLatestModelRequestIdByProvider] = useState<Partial<Record<ProviderId, string>>>({})
 	const latestModelRequestIdByProviderRef = useRef<Partial<Record<ProviderId, string>>>({})
 	const [mcpServers, setMcpServers] = useState<McpServer[]>([])
+	const [notificationSounds, setNotificationSounds] = useState<NotificationSound[]>([])
 
 	const startProviderModelsRequest = useCallback((providerId: ProviderId, requestId: string) => {
 		latestModelRequestIdByProviderRef.current = { ...latestModelRequestIdByProviderRef.current, [providerId]: requestId }
@@ -778,6 +789,14 @@ export const ExtensionStateContextProvider: React.FC<{
 		}
 	}, [refreshOpenRouterModels, refreshVercelAiGatewayModels, state?.apiConfiguration?.basetenApiKey, refreshBasetenModels])
 
+	// Load the bundled notification sounds once so the settings UI and the
+	// completion-sound player can resolve the selected sound's URL.
+	useEffect(() => {
+		UiServiceClient.getNotificationSounds(EmptyRequest.create({}))
+			.then((response) => setNotificationSounds(response.sounds))
+			.catch((error) => console.error("Failed to load notification sounds:", error))
+	}, [])
+
 	const contextValue: ExtensionStateContextType = {
 		...state,
 		didHydrateState,
@@ -794,6 +813,7 @@ export const ExtensionStateContextProvider: React.FC<{
 		mcpServers,
 		totalTasksSize,
 		availableTerminalProfiles,
+		notificationSounds,
 		showMarketplace,
 		showMcp,
 		mcpTab,

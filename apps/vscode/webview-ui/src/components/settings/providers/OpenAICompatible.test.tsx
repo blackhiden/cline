@@ -1,6 +1,6 @@
 import { ApiFormat } from "@shared/proto/cline/models"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import type { ChangeEventHandler, ReactNode } from "react"
+import type { ChangeEventHandler, FormEventHandler, ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { OpenAICompatibleProvider } from "./OpenAICompatible"
 
@@ -75,6 +75,24 @@ vi.mock("@vscode/webview-ui-toolkit/react", () => ({
 		</select>
 	),
 	VSCodeOption: ({ children, value }: { children?: ReactNode; value?: string }) => <option value={value}>{children}</option>,
+	VSCodeTextField: ({
+		children,
+		id,
+		onInput,
+		placeholder,
+		value,
+	}: {
+		children?: ReactNode
+		id?: string
+		onInput?: FormEventHandler<HTMLInputElement>
+		placeholder?: string
+		value?: string
+	}) => (
+		<div>
+			<label htmlFor={id}>{children}</label>
+			<input id={id} onChange={onInput} placeholder={placeholder} value={value} />
+		</div>
+	),
 	VSCodeCheckbox: ({
 		checked,
 		children,

@@ -12,7 +12,7 @@ settings/
 │   ├── BaseUrlField.tsx        # Base URL input with standard styling
 │   ├── ErrorMessage.tsx        # Standard error message display
 │   ├── ModelInfoView.tsx       # Model information display
-│   └── ModelSelector.tsx       # Model selection dropdown
+│   └── ModelSelector.tsx       # Searchable, sorted model dropdown with recent models
 ├── providers/                   # Provider-specific components
 │   ├── ClineProvider.tsx       # Cline configuration
 │   ├── AnthropicProvider.tsx   # Anthropic-specific configuration

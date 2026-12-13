@@ -375,6 +375,15 @@ describe("State Keys Type Safety", () => {
 			expect(applyTransform("planModeApiProvider", "anthropic")).to.equal("anthropic")
 			expect(applyTransform("actModeApiProvider", "openai")).to.equal("openai")
 		})
+
+		it("should map legacy .webm notification sounds to .mp3 on load", () => {
+			// VS Code's Electron ffmpeg build cannot decode WebM/Opus, so the
+			// bundled sounds were re-encoded to MP3. Selections persisted by
+			// older builds still point at the removed .webm files.
+			expect(applyTransform("notificationSoundFile", "anime-ahh.webm")).to.equal("anime-ahh.mp3")
+			expect(applyTransform("notificationSoundFile", "hidup-jokowi.WEBM")).to.equal("hidup-jokowi.mp3")
+			expect(applyTransform("notificationSoundFile", "synth")).to.equal("synth")
+		})
 	})
 
 	describe("Metadata Properties", () => {

@@ -72,6 +72,13 @@ export async function getStateToPostToWebview(controller: {
 	const dismissedBanners = stateManager.getGlobalStateKey("dismissedBanners")
 	const showFeatureTips = stateManager.getGlobalSettingsKey("showFeatureTips")
 
+	const notificationSoundEnabled = stateManager.getGlobalSettingsKey("notificationSoundEnabled")
+	const notificationSoundFile = stateManager.getGlobalSettingsKey("notificationSoundFile")
+	const notificationSoundVolume = stateManager.getGlobalSettingsKey("notificationSoundVolume")
+	const notificationSoundMuteWhenFocused = stateManager.getGlobalSettingsKey("notificationSoundMuteWhenFocused")
+	const notificationSoundMuteInPlanMode = stateManager.getGlobalSettingsKey("notificationSoundMuteInPlanMode")
+	const notificationSoundMuteInActMode = stateManager.getGlobalSettingsKey("notificationSoundMuteInActMode")
+
 	const localClineRulesToggles = stateManager.getWorkspaceStateKey("localClineRulesToggles")
 	const localWindsurfRulesToggles = stateManager.getWorkspaceStateKey("localWindsurfRulesToggles")
 	const localCursorRulesToggles = stateManager.getWorkspaceStateKey("localCursorRulesToggles")
@@ -184,5 +191,11 @@ export async function getStateToPostToWebview(controller: {
 		banners,
 		welcomeBanners,
 		openAiCodexIsAuthenticated,
+		notificationSoundEnabled,
+		notificationSoundFile,
+		notificationSoundVolume,
+		notificationSoundMuteWhenFocused,
+		notificationSoundMuteInPlanMode,
+		notificationSoundMuteInActMode,
 	} as ExtensionState
 }

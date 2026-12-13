@@ -3,8 +3,8 @@ import { azureOpenAiDefaultApiVersion, type OpenAiCompatibleModelInfo, openAiMod
 import { OpenAiModelsRequest } from "@shared/proto/cline/models"
 import { fromProtobufModelInfo } from "@shared/proto-conversions/models/typeConversion"
 import type { Mode } from "@shared/storage/types"
-import { VSCodeButton, VSCodeCheckbox, VSCodeDropdown, VSCodeOption } from "@vscode/webview-ui-toolkit/react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { VSCodeButton, VSCodeCheckbox } from "@vscode/webview-ui-toolkit/react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Tooltip } from "@/components/ui/tooltip"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { useDynamicProviderSelection } from "@/hooks/useDynamicProviderSelection"
@@ -15,7 +15,7 @@ import { ApiKeyField } from "../common/ApiKeyField"
 import { BaseUrlField } from "../common/BaseUrlField"
 import { DebouncedTextField } from "../common/DebouncedTextField"
 import { ModelInfoView } from "../common/ModelInfoView"
-import { DropdownContainer } from "../common/ModelSelector"
+import { ModelSelector } from "../common/ModelSelector"
 import ReasoningEffortSelector from "../ReasoningEffortSelector"
 import { reasoningEffortPatch } from "../utils/reasoningEffort"
 import { useApiConfigurationHandlers } from "../utils/useApiConfigurationHandlers"
@@ -300,6 +300,13 @@ export const OpenAICompatibleProvider = ({
 		write,
 	})
 
+	// The picker only needs the model IDs; the metadata is user-authored and
+	// edited separately below, so safe defaults are enough for the option list.
+	const openAiModelOptions = useMemo(
+		() => Object.fromEntries(availableOpenAiModels.map((modelId) => [modelId, openAiModelInfoSafeDefaults])),
+		[availableOpenAiModels],
+	)
+
 	return (
 		<div>
 			<Tooltip>
@@ -336,10 +343,7 @@ export const OpenAICompatibleProvider = ({
 
 			<ApiKeyField initialValue={savedApiKeyMask} onChange={handleApiKeyChange} providerName="OpenAI Compatible" />
 
-			<label htmlFor="openai-compatible-model-picker">
-				<span style={{ fontWeight: 500 }}>Model ID</span>
-				{isRefreshingOpenAiModels && <span> Loading models…</span>}
-			</label>
+			{isRefreshingOpenAiModels && <div className="text-xs text-(--vscode-descriptionForeground)">Loading models…</div>}
 			{openAiModelsError && <div role="alert">{openAiModelsError}</div>}
 			{availableOpenAiModels.length > 0 ? (
 				<div
@@ -349,38 +353,19 @@ export const OpenAICompatibleProvider = ({
 						gap: 8,
 						marginBottom: 10,
 					}}>
-					<DropdownContainer className="dropdown-container">
-						<VSCodeDropdown
-							aria-label="Model ID"
-							className="w-full"
-							id="openai-compatible-model-picker"
-							// Force VSCodeDropdown to re-initialize after async
-							// model-list/selection hydration, otherwise it ignores the
-							// value prop for dynamically rendered options.
-							// https://github.com/microsoft/vscode-webview-ui-toolkit/issues/433
-							key={`${selectedModelId ?? ""}:${isCustomOpenAiModelEntryVisible}:${availableOpenAiModels.join("\u0000")}`}
-							onChange={(event) => {
-								const modelId = (event.target as HTMLSelectElement).value
-								if (modelId === "__custom__") {
-									setIsCustomOpenAiModelEntryVisible(true)
-									return
-								}
-
-								setIsCustomOpenAiModelEntryVisible(false)
-								handleOpenAiModelSelection(modelId)
-							}}
-							value={selectedModelId && availableOpenAiModels.includes(selectedModelId) ? selectedModelId : ""}>
-							{selectedModelId && !availableOpenAiModels.includes(selectedModelId) && (
-								<VSCodeOption value="">{selectedModelId} (not in current list)</VSCodeOption>
-							)}
-							{availableOpenAiModels.map((modelId) => (
-								<VSCodeOption className="break-words whitespace-normal max-w-full" key={modelId} value={modelId}>
-									{modelId}
-								</VSCodeOption>
-							))}
-							<VSCodeOption value="__custom__">Use custom model ID…</VSCodeOption>
-						</VSCodeDropdown>
-					</DropdownContainer>
+					<ModelSelector
+						customOption={{
+							label: "Use custom model ID…",
+							onSelect: () => setIsCustomOpenAiModelEntryVisible(true),
+						}}
+						label="Model ID"
+						models={openAiModelOptions}
+						onChange={(event) => {
+							setIsCustomOpenAiModelEntryVisible(false)
+							handleOpenAiModelSelection(event.target.value)
+						}}
+						selectedModelId={selectedModelId}
+					/>
 
 					{(isCustomOpenAiModelEntryVisible ||
 						(selectedModelId && !availableOpenAiModels.includes(selectedModelId))) && (

@@ -162,6 +162,14 @@ export interface ExtensionState {
 	/** Whether the account has ClinePass for cloud tasks; unset until checked, or when the check failed. */
 	clinePassSubscribed?: boolean
 	openAiCodexIsAuthenticated?: boolean
+
+	// Audio notification settings (played in the webview when a task finishes)
+	notificationSoundEnabled?: boolean
+	notificationSoundFile?: string
+	notificationSoundVolume?: number
+	notificationSoundMuteWhenFocused?: boolean
+	notificationSoundMuteInPlanMode?: boolean
+	notificationSoundMuteInActMode?: boolean
 }
 
 /**
