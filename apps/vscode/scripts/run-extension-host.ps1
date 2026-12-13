@@ -44,7 +44,7 @@ if ($LASTEXITCODE -ne 0) { Write-Error "Webview build failed"; exit 1 }
 
 # Step 3: Kill any windows left over from a previous run of this script.
 Get-Process -Name "powershell", "pwsh" -ErrorAction SilentlyContinue |
-    Where-Object { $_.MainWindowTitle -like "cline-dev:*" } |
+    Where-Object { $_.MainWindowTitle -like "claude-dev:*" } |
     Stop-Process -Force -ErrorAction SilentlyContinue
 
 # Step 4: Launch each watcher in its own window (tmux-pane equivalent).
@@ -55,7 +55,7 @@ function Start-WatcherWindow {
     $psi = Start-Process -FilePath "powershell.exe" -ArgumentList @(
         "-NoExit",
         "-Command",
-        "`$Host.UI.RawUI.WindowTitle = 'cline-dev: $Title'; Set-Location '$Workspace'; $Command"
+        "`$Host.UI.RawUI.WindowTitle = 'claude-dev: $Title'; Set-Location '$Workspace'; $Command"
     ) -PassThru
     return $psi
 }

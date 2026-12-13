@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { useExtensionState } from "@/context/ExtensionStateContext"
-import { playNotificationSound } from "@/utils/notificationSound"
+import { playNotificationSound, unlockNotificationAudio } from "@/utils/notificationSound"
 import { shouldPlayCompletionSound } from "@/utils/taskCompletionNotification"
 
 /**
@@ -21,6 +21,26 @@ export function TaskCompletionSound() {
 	} = useExtensionState()
 
 	const previousPhaseRef = useRef<string | undefined>(undefined)
+
+	useEffect(() => {
+		let unlocked = false
+		const handleUserInteraction = () => {
+			if (unlocked) {
+				return
+			}
+			unlocked = true
+			unlockNotificationAudio()
+			window.removeEventListener("pointerdown", handleUserInteraction, true)
+			window.removeEventListener("keydown", handleUserInteraction, true)
+		}
+
+		window.addEventListener("pointerdown", handleUserInteraction, true)
+		window.addEventListener("keydown", handleUserInteraction, true)
+		return () => {
+			window.removeEventListener("pointerdown", handleUserInteraction, true)
+			window.removeEventListener("keydown", handleUserInteraction, true)
+		}
+	}, [])
 
 	useEffect(() => {
 		const phase = turnState?.phase

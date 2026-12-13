@@ -23,6 +23,14 @@ function getAudioContext(): AudioContext | undefined {
 	return sharedAudioContext
 }
 
+// Resume on the first user gesture so playback at task completion isn't blocked.
+export function unlockNotificationAudio(): void {
+	const context = getAudioContext()
+	if (context?.state === "suspended") {
+		context.resume().catch(() => {})
+	}
+}
+
 function clampVolume(volumePercent: number): number {
 	if (!Number.isFinite(volumePercent)) {
 		return 0.5
@@ -30,37 +38,99 @@ function clampVolume(volumePercent: number): number {
 	return Math.max(0, Math.min(1, volumePercent / 100))
 }
 
-/** Plays a short two-tone chime using the Web Audio API. */
+function decodeBase64DataUrl(url: string): ArrayBuffer | undefined {
+	const match = /^data:[^;,]+;base64,(.*)$/s.exec(url)
+	if (!match) {
+		return undefined
+	}
+	try {
+		const binary = atob(match[1])
+		const bytes = new Uint8Array(binary.length)
+		for (let i = 0; i < binary.length; i++) {
+			bytes[i] = binary.charCodeAt(i)
+		}
+		return bytes.buffer
+	} catch {
+		return undefined
+	}
+}
+
+async function playSoundFileWithWebAudio(url: string, volume: number): Promise<boolean> {
+	const context = getAudioContext()
+	if (!context) {
+		return false
+	}
+	if (context.state === "suspended") {
+		try {
+			await context.resume()
+		} catch {
+			return false
+		}
+	}
+	if (context.state !== "running") {
+		return false
+	}
+
+	const data = decodeBase64DataUrl(url)
+	if (!data) {
+		return false
+	}
+
+	try {
+		const audioBuffer = await context.decodeAudioData(data)
+		const source = context.createBufferSource()
+		const gain = context.createGain()
+		source.buffer = audioBuffer
+		gain.gain.value = volume
+		source.connect(gain)
+		gain.connect(context.destination)
+		source.start()
+		return true
+	} catch {
+		return false
+	}
+}
+
 function playSynthPing(volume: number): void {
 	const context = getAudioContext()
 	if (!context) {
 		return
 	}
-	// Browsers start the context suspended until a user gesture; resume it.
+	const playNotes = () => {
+		const now = context.currentTime
+		const masterGain = context.createGain()
+		masterGain.gain.setValueAtTime(0, now)
+		masterGain.gain.linearRampToValueAtTime(volume, now + 0.01)
+		masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45)
+		masterGain.connect(context.destination)
+
+		// Two quick notes (a rising perfect fifth) for a pleasant "done" chime.
+		const notes = [
+			{ frequency: 880, start: 0, duration: 0.18 },
+			{ frequency: 1318.5, start: 0.12, duration: 0.3 },
+		]
+		for (const note of notes) {
+			const oscillator = context.createOscillator()
+			oscillator.type = "sine"
+			oscillator.frequency.setValueAtTime(note.frequency, now + note.start)
+			oscillator.connect(masterGain)
+			oscillator.start(now + note.start)
+			oscillator.stop(now + note.start + note.duration)
+		}
+	}
+
+	// Resume before scheduling, or the notes may be scheduled against a suspended clock.
 	if (context.state === "suspended") {
-		context.resume().catch(() => {})
+		context
+			.resume()
+			.then(playNotes)
+			.catch(() => {})
+		return
 	}
-
-	const now = context.currentTime
-	const masterGain = context.createGain()
-	masterGain.gain.setValueAtTime(0, now)
-	masterGain.gain.linearRampToValueAtTime(volume, now + 0.01)
-	masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45)
-	masterGain.connect(context.destination)
-
-	// Two quick notes (a rising perfect fifth) for a pleasant "done" chime.
-	const notes = [
-		{ frequency: 880, start: 0, duration: 0.18 },
-		{ frequency: 1318.5, start: 0.12, duration: 0.3 },
-	]
-	for (const note of notes) {
-		const oscillator = context.createOscillator()
-		oscillator.type = "sine"
-		oscillator.frequency.setValueAtTime(note.frequency, now + note.start)
-		oscillator.connect(masterGain)
-		oscillator.start(now + note.start)
-		oscillator.stop(now + note.start + note.duration)
+	if (context.state !== "running") {
+		return
 	}
+	playNotes()
 }
 
 /** Plays a bundled sound file at the given volume (0..1). */
@@ -78,10 +148,14 @@ function playSoundFile(url: string, volume: number): void {
 	audio.play().catch((error) => {
 		console.error("Failed to play notification sound:", error)
 		cleanup()
-		// The host's media stack may not decode the selected file (e.g. VS Code's
-		// Electron ffmpeg build has no WebM/Opus support). Fall back to the
-		// synthesized ping so the user still gets an audible alert.
-		playSynthPing(volume)
+		// A suspended or autoplay-blocked media element must not swallow the
+		// selected file. Retry it through the gesture-unlocked audio context
+		// before using the synthesized ping.
+		void playSoundFileWithWebAudio(url, volume).then((played) => {
+			if (!played) {
+				playSynthPing(volume)
+			}
+		})
 	})
 }
 
