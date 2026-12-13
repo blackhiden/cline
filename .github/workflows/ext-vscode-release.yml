@@ -1,0 +1,148 @@
+name: ext-vscode-release
+
+# Build the VS Code extension and publish a GitHub Release with the packaged
+# .vsix attached. This is the lightweight, self-contained release path: it does
+# NOT publish to the VS Code Marketplace / Open VSX (that is
+# ext-vscode-publish.yml / ext-vscode-publish-stable.yml) and it does NOT require
+# any marketplace tokens, so it works in forks as well as upstream.
+#
+# Manual dispatch only, matching every other publish workflow in this repo. That
+# also avoids a duplicate-release race with ext-vscode-publish-stable.yml, which
+# creates the `vX.Y.Z` tag itself and then creates the GitHub Release. If you
+# want tag-push releases instead, uncomment the `push:` trigger below — but only
+# do that in a fork, or the stable workflow's tag push will trigger this one too.
+#
+# The .vsix is produced with `vsce package --no-dependencies`: the extension is
+# fully esbuild-bundled into dist/extension.js, and under the bun workspace the
+# @cline/* deps are symlinks pointing outside the package, so without that flag
+# vsce would walk them and drag the whole monorepo (including .git) into the
+# .vsix.
+
+on:
+    # push:
+    #     tags:
+    #         - "v*"
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: "Release tag (e.g. v4.1.28). Must match apps/vscode/package.json version."
+                required: true
+                type: string
+            prerelease:
+                description: "Mark the GitHub Release as a pre-release"
+                required: false
+                default: false
+                type: boolean
+
+run-name: "Release ${{ inputs.tag }}"
+
+permissions:
+    contents: write
+
+concurrency:
+    group: ext-vscode-release-${{ inputs.tag }}
+    cancel-in-progress: false
+
+jobs:
+    build:
+        name: Build & Package VSIX
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+        defaults:
+            run:
+                working-directory: apps/vscode
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  # On dispatch this is the branch the workflow was run from; the
+                  # release tag is created from this commit by the release job.
+                  ref: ${{ github.ref }}
+                  fetch-depth: 0
+                  fetch-tags: true
+                  lfs: true
+
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: "1.4.2"
+
+            # Node is still REQUIRED beyond install: the build scripts run under
+            # node and vsce shells out to npm. Pinned to Node 22 because newer
+            # LTS (Node 24 / npm 11) can make vsce's dependency detection fail.
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+
+            # Single root install resolves the whole bun workspace at once.
+            - name: Install workspace dependencies
+              working-directory: ${{ github.workspace }}
+              run: bun install --frozen-lockfile
+
+            # @cline/* are local workspace symlinks to source packages; build
+            # their dist/ before packaging the extension.
+            - name: Build SDK packages
+              working-directory: ${{ github.workspace }}
+              run: bun run build:sdk
+
+            - name: Assert better-sqlite3 native binary present
+              run: |
+                  NODE_FILE="node_modules/better-sqlite3/build/Release/better_sqlite3.node"
+                  if [ ! -f "$NODE_FILE" ]; then
+                    echo "ERROR: better-sqlite3 native binary missing at apps/vscode/$NODE_FILE"
+                    echo "(bun trustedDependencies postinstall likely did not run)"
+                    exit 1
+                  fi
+                  echo "Found better-sqlite3 native binary: $NODE_FILE"
+
+            - name: Install vsce
+              run: npm install -g @vscode/vsce
+
+            - name: Resolve and verify version
+              id: version
+              env:
+                  TAG: ${{ inputs.tag }}
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  if [[ "$TAG" != "v$VERSION" ]]; then
+                    echo "Error: tag '$TAG' does not match package version 'v$VERSION'"
+                    exit 1
+                  fi
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+                  echo "Tag and package version match: $TAG"
+
+            # `vsce package` runs the `vscode:prepublish` script, which is the
+            # full `bun run package` build (check-types + lint + build:production).
+            - name: Package VSIX
+              run: vsce package --no-dependencies --allow-package-secrets sendgrid --out "cline-dev-${{ steps.version.outputs.version }}.vsix"
+
+            - name: Upload VSIX artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: cline-dev-vsix-${{ steps.version.outputs.version }}
+                  path: apps/vscode/cline-dev-${{ steps.version.outputs.version }}.vsix
+                  if-no-files-found: error
+
+    release:
+        name: Create GitHub Release
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+            - name: Download VSIX artifact
+              uses: actions/download-artifact@v4
+              with:
+                  name: cline-dev-vsix-${{ needs.build.outputs.version }}
+                  path: dist
+
+            - name: Create GitHub Release
+              uses: softprops/action-gh-release@v2
+              with:
+                  tag_name: ${{ inputs.tag }}
+                  files: dist/*.vsix
+                  generate_release_notes: true
+                  prerelease: ${{ inputs.prerelease || false }}
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
