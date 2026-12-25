@@ -188,6 +188,20 @@ bun pm ls @cline/core @cline/agents @cline/llms
 
 The CI publish workflow (`.github/workflows/sdk-publish.yml`) follows the same order: build → version → check-publish → publish (shared → llms → agents → core → sdk → ui). It supports `nightly` and `latest` channels and is triggered by manual dispatch only. Every CLI and SDK publish job waits for a reviewer to approve the run in the `PublishNPM` GitHub environment.
 
+### Supply-Chain Guarantees
+
+`sdk/scripts/check-publish.ts` gates every publish, both locally (`bun run check`)
+and in `sdk-publish.yml`. A packed tarball fails verification if its manifest
+defines an install-time lifecycle script (`preinstall`, `install`,
+`postinstall`), if any packaged dependency resolves outside the npm registry, if
+the tarball bundles `node_modules` entries, or if it violates the export-map and
+workspace-version rules above.
+
+Releases are published with npm provenance, and
+`.github/workflows/sdk-security.yml` audits the locked dependency graph and
+re-verifies the published artifacts on a schedule. See
+[SECURITY.md](./SECURITY.md) for what consumers can verify on their side.
+
 ### Root Automation Scope
 
 Root scripts are intentionally narrower than the full workspace:

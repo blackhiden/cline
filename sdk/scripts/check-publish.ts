@@ -14,8 +14,37 @@ type PackedManifest = {
 	name?: string;
 	version?: string;
 	dependencies?: Record<string, string>;
+	optionalDependencies?: Record<string, string>;
+	peerDependencies?: Record<string, string>;
+	scripts?: Record<string, string>;
 	exports?: unknown;
 };
+
+// Install-time lifecycle scripts run arbitrary code in the consumer's
+// environment as soon as the package is installed, so published packages must
+// not ship any. Packaging-time hooks (prepack/postpack) never run on install.
+const INSTALL_LIFECYCLE_SCRIPTS = [
+	"preinstall",
+	"install",
+	"postinstall",
+] as const;
+
+// Dependency specifiers that resolve code outside the npm registry: local
+// paths, git remotes, and hosts. A published tarball must only depend on
+// registry versions.
+const NON_REGISTRY_DEPENDENCY_PREFIXES = [
+	"file:",
+	"link:",
+	"workspace:",
+	"git:",
+	"git+",
+	"github:",
+	"gitlab:",
+	"bitbucket:",
+	"http:",
+	"https:",
+	"ssh:",
+] as const;
 
 const root = join(import.meta.dir, "..");
 const packagesDir = join(root, "packages");
@@ -122,6 +151,52 @@ function containsDevelopmentExportCondition(value: unknown): boolean {
 	return Object.values(value).some(containsDevelopmentExportCondition);
 }
 
+async function listTarballEntries(tarball: string): Promise<string[]> {
+	const raw = await runCommandOrThrow(["tar", "-tzf", tarball], {
+		cwd: root,
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	return raw
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter(Boolean);
+}
+
+function findInstallLifecycleScripts(manifest: PackedManifest): string[] {
+	const scripts = manifest.scripts ?? {};
+	return INSTALL_LIFECYCLE_SCRIPTS.filter((script) => {
+		const command = scripts[script];
+		return typeof command === "string" && command.trim() !== "";
+	});
+}
+
+function findNonRegistryDependencySpecifiers(
+	manifest: PackedManifest,
+): string[] {
+	const offenders: string[] = [];
+	for (const field of [
+		"dependencies",
+		"optionalDependencies",
+		"peerDependencies",
+	] as const) {
+		const entries = manifest[field];
+		if (!entries) {
+			continue;
+		}
+		for (const [name, specifier] of Object.entries(entries)) {
+			if (
+				NON_REGISTRY_DEPENDENCY_PREFIXES.some((prefix) =>
+					specifier.startsWith(prefix),
+				)
+			) {
+				offenders.push(`${field}.${name} = "${specifier}"`);
+			}
+		}
+	}
+	return offenders;
+}
+
 async function main(): Promise<number> {
 	const published = await listPublishedPackages();
 	if (published.length === 0) {
@@ -138,6 +213,7 @@ async function main(): Promise<number> {
 	const bunCacheDir = await mkdtemp(join(tmpdir(), "cline-pkg-bun-cache-"));
 	const tarballs: { name: string; tarball: string }[] = [];
 	const packedManifests = new Map<string, PackedManifest>();
+	const tarballEntries = new Map<string, string[]>();
 
 	let exitCode = 0;
 
@@ -147,6 +223,7 @@ async function main(): Promise<number> {
 			const tarball = await packWorkspacePackage(pkg, packDir);
 			tarballs.push({ name: pkg.name, tarball });
 			packedManifests.set(pkg.name, await readPackedPackageJson(tarball));
+			tarballEntries.set(pkg.name, await listTarballEntries(tarball));
 			console.log(`  ${pkg.name} -> ${tarball.split("/").pop()}`);
 		}
 
@@ -197,6 +274,40 @@ async function main(): Promise<number> {
 		}
 		console.log(
 			"  OK - packed export maps do not include development conditions\n",
+		);
+
+		console.log("\n--- Verifying packed tarball hygiene ---");
+		let hygieneFailed = false;
+		for (const [pkgName, manifest] of packedManifests.entries()) {
+			for (const script of findInstallLifecycleScripts(manifest)) {
+				console.error(
+					`  FAIL ${pkgName}: packaged manifest defines install-time script "${script}"`,
+				);
+				hygieneFailed = true;
+			}
+			for (const offender of findNonRegistryDependencySpecifiers(manifest)) {
+				console.error(
+					`  FAIL ${pkgName}: packaged dependency resolves outside the npm registry (${offender})`,
+				);
+				hygieneFailed = true;
+			}
+			for (const entry of tarballEntries.get(pkgName) ?? []) {
+				if (entry.startsWith("package/node_modules/")) {
+					console.error(
+						`  FAIL ${pkgName}: tarball bundles node_modules content (${entry})`,
+					);
+					hygieneFailed = true;
+				}
+			}
+		}
+		if (hygieneFailed) {
+			console.info(
+				"\nPublished tarballs must not run code at install time, bundle node_modules, or depend on code outside the npm registry.\n",
+			);
+			return 1;
+		}
+		console.log(
+			"  OK - packed tarballs ship no install scripts, no bundled node_modules, and no non-registry dependencies\n",
 		);
 
 		console.log("\n--- Installing packages in isolated directory ---");

@@ -16,6 +16,20 @@ If you believe you have found a serious vulnerability, you may report it via the
 
 Reports submitted through Bugcrowd before 2026-12-15 will be communicated with individually.
 
+## Verifying published packages
+
+The SDK packages published to npm (`@cline/shared`, `@cline/llms`,
+`@cline/agents`, `@cline/core`, `@cline/sdk`, `@cline/ui`) are normally built and
+published from this repository by `.github/workflows/sdk-publish.yml`, which uses
+npm trusted publishing (OIDC) with provenance attestations and a reviewer-approved
+`PublishNPM` environment.
+
+To check a package you installed, verify its registry signature and provenance
+attestation (`npm audit signatures`), inspect the tarball contents, or rebuild it
+from the matching release tag. The full procedure, and the rules enforced on
+every publish (no install scripts, no bundled `node_modules`, registry-only
+dependencies), are documented in [`sdk/SECURITY.md`](sdk/SECURITY.md).
+
 ## Thank you
 
 To everyone who reported issues, wrote patches, and helped keep Cline users safe over the life of this project: thank you.

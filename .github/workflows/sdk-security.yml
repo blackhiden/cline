@@ -1,0 +1,84 @@
+name: sdk-security
+
+# Supply-chain checks for the published SDK packages.
+#
+# sdk-publish.yml already publishes with npm provenance and verifies tarball
+# contents through sdk/scripts/check-publish.ts before anything is uploaded.
+# This workflow watches the two things that go stale between publishes:
+#   1. advisories published against the locked dependency graph
+#   2. the artifacts on npm (registry signatures and provenance attestations)
+#
+# See sdk/SECURITY.md for how consumers verify a release themselves.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "bun.lock"
+      - "sdk/packages/**/package.json"
+      - ".github/workflows/sdk-security.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "bun.lock"
+      - "sdk/packages/**/package.json"
+      - ".github/workflows/sdk-security.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: .
+
+jobs:
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      # Reads bun.lock and queries the npm advisory database. Nothing is
+      # installed, so no lifecycle script runs in this job. Exit code is
+      # non-zero when an advisory at or above "high" affects the locked graph.
+      - name: Audit locked dependencies
+        run: bun audit --audit-level=high
+
+  published-artifacts:
+    name: Verify published artifacts
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+
+      # Installs the six published packages from the registry and verifies the
+      # ECDSA registry signatures plus the npm provenance attestations created
+      # by sdk-publish.yml. --ignore-scripts keeps the job from running package
+      # code while it verifies metadata.
+      - name: Verify registry signatures and provenance
+        run: |
+          set -euo pipefail
+          workdir="$RUNNER_TEMP/npm-verify"
+          mkdir -p "$workdir"
+          cd "$workdir"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund \
+            @cline/shared@latest \
+            @cline/llms@latest \
+            @cline/agents@latest \
+            @cline/core@latest \
+            @cline/sdk@latest \
+            @cline/ui@latest
+          npm audit signatures
