@@ -135,7 +135,14 @@ jobs:
 
             - name: Install xvfb on Linux
               if: matrix.runner == 'ubuntu'
-              run: sudo apt-get update && sudo apt-get install -y xvfb
+              run: |
+                  # The runner image ships a Microsoft APT repo that can return
+                  # 403 for preview Ubuntu releases (e.g. 26.04 "resolute"),
+                  # making `apt-get update` exit non-zero even though the Ubuntu
+                  # archive lists were fetched fine. Tolerate that so xvfb still
+                  # installs from the Ubuntu mirrors.
+                  sudo apt-get update || true
+                  sudo apt-get install -y xvfb
 
             # Type checks and lint run in ext-vscode-test's Quality Checks job;
             # test:e2e builds the extension without them.
