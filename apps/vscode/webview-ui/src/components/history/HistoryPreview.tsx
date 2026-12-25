@@ -1,8 +1,12 @@
+import { HistoryItem } from "@shared/HistoryItem"
 import { StringRequest } from "@shared/proto/cline/common"
-import { memo, useMemo } from "react"
+import type { TaskItem } from "@shared/proto/cline/task"
+import { VSCodeTextField } from "@vscode/webview-ui-toolkit/react"
+import { memo, useCallback, useMemo, useState } from "react"
 import { CloudStatusPill } from "@/components/cloud/CloudStatusPill"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { useResolvedCloudStatuses } from "@/hooks/useResolvedCloudStatuses"
+import { useTaskHistorySearch } from "@/hooks/useTaskHistorySearch"
 import { useUsageCostVisibility } from "@/hooks/useUsageCostVisibility"
 import { TaskServiceClient } from "@/services/grpc-client"
 
@@ -10,24 +14,67 @@ type HistoryPreviewProps = {
 	showHistoryView: () => void
 }
 
+type PreviewItem = HistoryItem | TaskItem
+
+const formatDate = (timestamp: number) => {
+	const date = new Date(timestamp)
+	return date?.toLocaleString("en-US", {
+		month: "short",
+		day: "numeric",
+	})
+}
+
+type HistoryPreviewItemProps = {
+	item: PreviewItem
+	onSelect: (id: string) => void
+	resolvedCloudStatus?: string
+	isCostVisible: (providerId: string | undefined) => boolean
+}
+
+const HistoryPreviewItem = ({ item, onSelect, resolvedCloudStatus, isCostVisible }: HistoryPreviewItemProps) => (
+	<div className="history-preview-item" onClick={() => onSelect(item.id)}>
+		<div className="history-task-content">
+			{item.isFavorited && (
+				<span
+					aria-label="Favorited"
+					className="codicon codicon-star-full"
+					style={{
+						color: "var(--vscode-button-background)",
+						flexShrink: 0,
+					}}
+				/>
+			)}
+			<div className="history-task-description ph-no-capture">{item.task}</div>
+			{item.isLegacy && <span className="history-cost-chip">Legacy</span>}
+			{item.executionTarget === "cloud" && <CloudStatusPill status={resolvedCloudStatus ?? item.cloudStatus} />}
+		</div>
+		<div className="history-meta-stack">
+			<span className="history-date">{formatDate(item.ts)}</span>
+			{item.totalCost != null && item.executionTarget !== "cloud" && isCostVisible(item.apiProvider) && (
+				<span className="history-cost-chip">${item.totalCost.toFixed(2)}</span>
+			)}
+		</div>
+	</div>
+)
+
 const HistoryPreview = ({ showHistoryView }: HistoryPreviewProps) => {
 	const { taskHistory } = useExtensionState()
+	const [searchQuery, setSearchQuery] = useState("")
+	const isSearching = searchQuery.trim().length > 0
+	const { workspaceResults, globalResults, isLoading } = useTaskHistorySearch(searchQuery)
+
 	const previewItems = useMemo(() => taskHistory.filter((item) => item.ts && item.task).slice(0, 3), [taskHistory])
 	const resolvedCloudStatuses = useResolvedCloudStatuses(previewItems)
+	const searchCloudStatuses = useResolvedCloudStatuses([...workspaceResults, ...globalResults])
 	const isCostVisible = useUsageCostVisibility()
-	const handleHistorySelect = (id: string) => {
+
+	const handleHistorySelect = useCallback((id: string) => {
 		TaskServiceClient.showTaskWithId(StringRequest.create({ value: id })).catch((error) =>
 			console.error("Error showing task:", error),
 		)
-	}
+	}, [])
 
-	const formatDate = (timestamp: number) => {
-		const date = new Date(timestamp)
-		return date?.toLocaleString("en-US", {
-			month: "short",
-			day: "numeric",
-		})
-	}
+	const hasSearchResults = workspaceResults.length > 0 || globalResults.length > 0
 
 	return (
 		<div style={{ flexShrink: 0 }}>
@@ -106,8 +153,41 @@ const HistoryPreview = ({ showHistoryView }: HistoryPreviewProps) => {
 					.history-view-all-btn:hover {
 						color: var(--vscode-foreground);
 					}
+					.history-section-label {
+						color: var(--vscode-descriptionForeground);
+						font-size: 0.75em;
+						font-weight: 600;
+						text-transform: uppercase;
+						letter-spacing: 0.04em;
+						margin: 8px 0 6px;
+					}
+					.history-empty-state {
+						text-align: center;
+						color: var(--vscode-descriptionForeground);
+						font-size: var(--vscode-font-size);
+						padding: 10px 0;
+					}
 				`}
 			</style>
+
+			{/* Search bar */}
+			<div className="px-4 pt-2">
+				<VSCodeTextField
+					className="w-full"
+					onInput={(e) => setSearchQuery((e.target as HTMLInputElement)?.value)}
+					placeholder="Search sessions..."
+					value={searchQuery}>
+					<div className="codicon codicon-search opacity-80 mt-0.5 !text-sm" slot="start" />
+					{searchQuery && (
+						<div
+							aria-label="Clear search"
+							className="input-icon-button codicon codicon-close flex justify-center items-center h-full"
+							onClick={() => setSearchQuery("")}
+							slot="end"
+						/>
+					)}
+				</VSCodeTextField>
+			</div>
 
 			<div
 				className="history-header"
@@ -132,7 +212,7 @@ const HistoryPreview = ({ showHistoryView }: HistoryPreviewProps) => {
 							fontSize: "0.85em",
 							textTransform: "uppercase",
 						}}>
-						Recent
+						{isSearching ? "Search Results" : "Recent"}
 					</span>
 				</div>
 				{taskHistory.filter((item) => item.ts && item.task).length > 0 && (
@@ -147,51 +227,58 @@ const HistoryPreview = ({ showHistoryView }: HistoryPreviewProps) => {
 				)}
 			</div>
 
-			{
-				<div className="px-4">
-					{previewItems.length > 0 ? (
-						previewItems.map((item) => (
-							<div className="history-preview-item" key={item.id} onClick={() => handleHistorySelect(item.id)}>
-								<div className="history-task-content">
-									{item.isFavorited && (
-										<span
-											aria-label="Favorited"
-											className="codicon codicon-star-full"
-											style={{
-												color: "var(--vscode-button-background)",
-												flexShrink: 0,
-											}}
-										/>
-									)}
-									<div className="history-task-description ph-no-capture">{item.task}</div>
-									{item.isLegacy && <span className="history-cost-chip">Legacy</span>}
-									{item.executionTarget === "cloud" && (
-										<CloudStatusPill status={resolvedCloudStatuses.get(item.id) ?? item.cloudStatus} />
-									)}
-								</div>
-								<div className="history-meta-stack">
-									<span className="history-date">{formatDate(item.ts)}</span>
-									{item.totalCost != null &&
-										item.executionTarget !== "cloud" &&
-										isCostVisible(item.apiProvider) && (
-											<span className="history-cost-chip">${item.totalCost.toFixed(2)}</span>
-										)}
-								</div>
-							</div>
-						))
+			<div className="px-4">
+				{isSearching ? (
+					isLoading && !hasSearchResults ? (
+						<div className="history-empty-state">Searching...</div>
+					) : !hasSearchResults ? (
+						<div className="history-empty-state">No matching sessions</div>
 					) : (
-						<div
-							style={{
-								textAlign: "center",
-								color: "var(--vscode-descriptionForeground)",
-								fontSize: "var(--vscode-font-size)",
-								padding: "10px 0",
-							}}>
-							No recent tasks
-						</div>
-					)}
-				</div>
-			}
+						<>
+							{workspaceResults.length > 0 && (
+								<>
+									<div className="history-section-label">In this workspace</div>
+									{workspaceResults.map((item) => (
+										<HistoryPreviewItem
+											isCostVisible={isCostVisible}
+											item={item}
+											key={item.id}
+											onSelect={handleHistorySelect}
+											resolvedCloudStatus={searchCloudStatuses.get(item.id)}
+										/>
+									))}
+								</>
+							)}
+							{globalResults.length > 0 && (
+								<>
+									<div className="history-section-label">Other workspaces</div>
+									{globalResults.map((item) => (
+										<HistoryPreviewItem
+											isCostVisible={isCostVisible}
+											item={item}
+											key={item.id}
+											onSelect={handleHistorySelect}
+											resolvedCloudStatus={searchCloudStatuses.get(item.id)}
+										/>
+									))}
+								</>
+							)}
+						</>
+					)
+				) : previewItems.length > 0 ? (
+					previewItems.map((item) => (
+						<HistoryPreviewItem
+							isCostVisible={isCostVisible}
+							item={item}
+							key={item.id}
+							onSelect={handleHistorySelect}
+							resolvedCloudStatus={resolvedCloudStatuses.get(item.id)}
+						/>
+					))
+				) : (
+					<div className="history-empty-state">No recent tasks</div>
+				)}
+			</div>
 		</div>
 	)
 }
