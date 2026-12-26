@@ -27,8 +27,11 @@ import { PROTOCOL_VERSION, RequestError } from "@agentclientprotocol/sdk";
 import {
 	type AgentEvent,
 	type ClineCore,
+	createSessionCompactionState,
 	Llms,
+	projectSessionCompactionState,
 	ProviderSettingsManager,
+	type SessionCompactionState,
 	SessionSource,
 } from "@cline/core";
 import { isLikelyAuthError, type MessageWithMetadata } from "@cline/shared";
@@ -106,6 +109,8 @@ interface SessionState {
 	fatalError?: Error;
 	/** Messages to inject into the next session manager for conversation continuity. */
 	pendingInitialMessages?: MessageWithMetadata[];
+	/** Compaction projection to inject into the next session manager. */
+	pendingInitialCompactionState?: SessionCompactionState;
 }
 
 export class AcpAgent implements Agent {
@@ -432,7 +437,7 @@ export class AcpAgent implements Agent {
 		if (!session) {
 			throw new Error(`unknown session: ${params.sessionId}`);
 		}
-		session.currentMode = params.modeId;
+		await this.applySessionMode(session, params.modeId);
 		sendCurrentModeUpdate(this.conn, params.sessionId, params.modeId);
 		return {};
 	}
@@ -540,7 +545,7 @@ export class AcpAgent implements Agent {
 						`Invalid mode: ${value} (must be "plan" or "act")`,
 					);
 				}
-				session.currentMode = value;
+				await this.applySessionMode(session, value);
 				sendCurrentModeUpdate(this.conn, params.sessionId, value);
 				break;
 			}
@@ -615,6 +620,39 @@ export class AcpAgent implements Agent {
 		return process.env.CLINE_API_KEY ?? this.authResult?.apiKey ?? "";
 	}
 
+	/**
+	 * Apply a mode transition to an ACP session.
+	 *
+	 * Mode controls the runtime's system prompt, tools, and command guards, so
+	 * an initialized session manager cannot be reused after the mode changes.
+	 * Retire it (preserving the conversation for the next prompt) so the next
+	 * turn lazily builds a runtime under the new mode.
+	 */
+	private async applySessionMode(
+		session: SessionState,
+		mode: "plan" | "act",
+	): Promise<void> {
+		if (session.currentMode === mode) {
+			return;
+		}
+
+		if (session.abortController) {
+			throw RequestError.invalidParams(
+				undefined,
+				"Cannot change mode while a turn is in progress",
+			);
+		}
+
+		if (session.sessionManager) {
+			await this.teardownSessionManager(
+				session,
+				"session_manager_dispose",
+			);
+		}
+
+		session.currentMode = mode;
+	}
+
 	private async getOrganizationConfigOption(
 		providerId: string,
 	): Promise<SessionConfigOption | undefined> {
@@ -653,17 +691,48 @@ export class AcpAgent implements Agent {
 
 	/**
 	 * Tear down the current session manager, preserving conversation messages
-	 * so they can be replayed into a new session manager.
+	 * and compaction state so they can be replayed into a new session manager.
 	 */
-	private async teardownSessionManager(session: SessionState): Promise<void> {
+	private async teardownSessionManager(
+		session: SessionState,
+		disposeReason = "provider_change",
+	): Promise<void> {
 		if (!session.sessionManager) {
 			return;
 		}
 
-		// Save conversation history before teardown.
+		const sessionManager = session.sessionManager;
+
+		// Save conversation history and compaction state before teardown.
 		if (session.activeSessionId) {
-			session.pendingInitialMessages =
-				await session.sessionManager.readMessages(session.activeSessionId);
+			const activeSessionId = session.activeSessionId;
+			const pendingInitialMessages =
+				(await sessionManager.readMessages(activeSessionId)) ?? [];
+			session.pendingInitialMessages = pendingInitialMessages;
+
+			let compactionState: SessionCompactionState | undefined;
+			try {
+				compactionState = await sessionManager.readSessionCompactionState?.(
+					activeSessionId,
+				);
+			} catch {
+				compactionState = undefined;
+			}
+			const projectedMessages = compactionState
+				? projectSessionCompactionState(
+						compactionState,
+						pendingInitialMessages,
+					)
+				: undefined;
+			session.pendingInitialCompactionState = projectedMessages
+				? createSessionCompactionState({
+						sourceMessages: pendingInitialMessages,
+						compactedMessages: projectedMessages,
+						// Leave conversation_id unset so the replacement runtime binds
+						// the compaction state to the same ACP session id.
+						systemPrompt: compactionState?.system_prompt,
+					})
+				: undefined;
 		}
 
 		if (session.abortController) {
@@ -674,11 +743,9 @@ export class AcpAgent implements Agent {
 			session.unsubscribe = undefined;
 		}
 		if (session.activeSessionId) {
-			await session.sessionManager
-				.abort(session.activeSessionId)
-				.catch(() => {});
+			await sessionManager.abort(session.activeSessionId).catch(() => {});
 		}
-		await session.sessionManager.dispose("provider_change").catch(() => {});
+		await sessionManager.dispose(disposeReason).catch(() => {});
 		session.sessionManager = undefined;
 		session.activeSessionId = undefined;
 	}
@@ -715,6 +782,7 @@ export class AcpAgent implements Agent {
 		});
 
 		let initialMessages: MessageWithMetadata[] | undefined;
+		let initialCompactionState: SessionCompactionState | undefined;
 		if (options?.resume) {
 			initialMessages = await sessionManager
 				.readMessages(acpSessionId)
@@ -729,6 +797,8 @@ export class AcpAgent implements Agent {
 		} else {
 			initialMessages = session.pendingInitialMessages;
 			session.pendingInitialMessages = undefined;
+			initialCompactionState = session.pendingInitialCompactionState;
+			session.pendingInitialCompactionState = undefined;
 		}
 
 		session.unsubscribe = subscribeToAgentEvents(
@@ -756,6 +826,7 @@ export class AcpAgent implements Agent {
 			},
 			interactive: true,
 			initialMessages,
+			...(initialCompactionState ? { initialCompactionState } : {}),
 		});
 
 		session.sessionManager = sessionManager;
