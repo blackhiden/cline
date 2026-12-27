@@ -91,7 +91,10 @@ export async function updateSettingsCli(controller: Controller, request: UpdateS
 
 		if (mode !== undefined) {
 			const converted = convertPlanActMode(mode)
-			controller.stateManager.setGlobalState("mode", converted)
+			// Route through the mode coordinator so an active session is rebuilt
+			// with the new mode's system prompt/tools instead of only flipping
+			// the setting (which left the agent read-only in Act mode).
+			await controller.setMode(converted)
 		}
 
 		if (planModeApiProvider !== undefined) {

@@ -284,6 +284,16 @@ describe("SdkTaskStartCoordinator", () => {
 		expect(options.postStateToWebview).toHaveBeenCalledOnce()
 	})
 
+	it("restores an existing task in the current Plan mode instead of forcing act", async () => {
+		const { coordinator, options } = makeCoordinator({ mode: "plan" })
+
+		await coordinator.reinitExistingTaskFromId("task-1")
+
+		// Restoring a task must not hardcode act: in Plan mode the session needs
+		// the read-only toolset, and in Act mode the shell-capable one.
+		expect(options.sessionConfigBuilder.build).toHaveBeenCalledWith({ cwd: "/workspace", mode: "plan" })
+	})
+
 	it("falls back to the workspace root when a stored task cwd is unavailable", async () => {
 		const historyItem: HistoryItem = {
 			id: "task-1",

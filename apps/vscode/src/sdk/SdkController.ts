@@ -2275,6 +2275,17 @@ export class Controller {
 		return this.mode.togglePlanActMode(modeToSwitchTo, chatContent)
 	}
 
+	/**
+	 * Sets Plan/Act mode from a non-toggle caller (settings updates, CLI/
+	 * external settings, a restored task). Delegates to the mode coordinator so
+	 * an active session is rebuilt for the new mode — writing only the setting
+	 * would leave the agent on the previous mode's system prompt and tools
+	 * (e.g. Plan's read-only toolset) while the UI already shows Act.
+	 */
+	async setMode(mode: Mode): Promise<void> {
+		await this.mode.setMode(mode)
+	}
+
 	// ---- Telemetry ----
 
 	async updateTelemetrySetting(telemetrySetting: TelemetrySetting): Promise<void> {

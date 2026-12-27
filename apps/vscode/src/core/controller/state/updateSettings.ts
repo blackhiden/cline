@@ -109,7 +109,11 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 
 		if (request.mode !== undefined) {
 			const mode = request.mode === PlanActMode.PLAN ? "plan" : "act"
-			controller.stateManager.setGlobalState("mode", mode)
+			// Mode decides the session's system prompt, tools, and command guard,
+			// so apply it through the mode coordinator: a live session built for
+			// the previous mode must be rebuilt, or the agent keeps running with
+			// the old mode's toolset (e.g. read-only Plan tools in Act mode).
+			await controller.setMode(mode)
 		}
 
 		if (request.preferredLanguage !== undefined) {

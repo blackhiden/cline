@@ -122,6 +122,21 @@ export class SdkModeCoordinator {
 		})
 	}
 
+	/**
+	 * Applies a Plan/Act mode change that came from outside the chat toggle
+	 * (settings updates, CLI/external settings, a restored task).
+	 *
+	 * Mode decides the session's system prompt, tool preset, and the plan-mode
+	 * command guard, so a live session built for the previous mode cannot be
+	 * reused: only writing the setting would leave the agent running with the
+	 * old mode's tools (e.g. Plan's read-only, shell-less toolset) while the
+	 * UI already shows Act. Rebuilds under the same lock as the toggle, and
+	 * without the toggle's plan-approval auto-continue.
+	 */
+	async setMode(newMode: Mode): Promise<void> {
+		await this.rebuildSessionForMode(newMode)
+	}
+
 	private async performTogglePlanActMode(modeToSwitchTo: Mode, chatContent?: ChatContent): Promise<boolean> {
 		const currentMode = this.options.stateManager.getGlobalSettingsKey("mode")
 		const activeSession = this.options.sessions.getActiveSession()

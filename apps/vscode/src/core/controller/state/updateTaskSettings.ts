@@ -83,7 +83,12 @@ export async function updateTaskSettings(controller: Controller, request: Update
 
 			if (mode !== undefined) {
 				const converted = convertPlanActMode(mode)
-				controller.stateManager.setTaskSettings(taskId, "mode", converted)
+				// Mode is global — it decides the session's system prompt, tools,
+				// and command guard — so apply it through the mode coordinator so
+				// the live session is rebuilt. A task-scoped mode would shadow the
+				// global setting (task settings outrank global ones) and outlive
+				// the next Plan/Act toggle, pinning the session to the old mode.
+				await controller.setMode(converted)
 			}
 
 			if (planModeApiProvider !== undefined) {

@@ -214,7 +214,11 @@ export class SdkTaskStartCoordinator {
 			const cwd = storedCwd && (await isDirectory(storedCwd)) ? storedCwd : await this.options.getWorkspaceRoot()
 			const config = await this.options.sessionConfigBuilder.build({
 				cwd,
-				mode: "act",
+				// Restoring a task must run in the mode the user is in now: the
+				// persisted mode setting decides the session's prompt/tools, and a
+				// hardcoded act built a task with Act tools while the UI showed
+				// Plan (or the reverse after toggling back).
+				mode: this.getCurrentMode(),
 			})
 
 			const tempManager = await this.options.createTempSessionHost()
