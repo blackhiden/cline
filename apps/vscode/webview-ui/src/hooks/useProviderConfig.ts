@@ -11,7 +11,7 @@ import {
 	type ProviderModelOverrides,
 	toProtobufModelOverrides as toProtobufProviderModelOverrides,
 } from "@shared/proto-conversions/models/modelOverrides"
-import { isOpenaiReasoningEffort } from "@shared/storage/types"
+import { isOpenaiReasoningEffort, type Mode } from "@shared/storage/types"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { DEFAULT_REASONING_EFFORT_OPTION, type ReasoningEffortSelection } from "@/components/settings/utils/reasoningEffort"
 import type { ProviderId } from "@/context/ExtensionStateContext"
@@ -137,7 +137,7 @@ export function useProviderConfig(providerId: ProviderId) {
 	)
 
 	const commitSelection = useCallback(
-		async (mode: "plan" | "act", selection: ProviderModelSelection) => {
+		async (mode: Mode, selection: ProviderModelSelection) => {
 			if (selection.providerId !== providerId) {
 				throw new Error(`selection providerId ${selection.providerId} does not match hook providerId ${providerId}`)
 			}

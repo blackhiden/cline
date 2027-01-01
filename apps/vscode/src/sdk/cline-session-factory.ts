@@ -399,33 +399,48 @@ const PROVIDER_API_KEY_MAP: Record<string, keyof ApiConfiguration> = {
  * Maps a provider ID to the mode-specific model ID field name in ApiConfiguration.
  * For providers that have dedicated model ID fields per mode.
  */
-const PROVIDER_MODEL_ID_MAP: Record<string, { plan: keyof ApiConfiguration; act: keyof ApiConfiguration }> = {
-	anthropic: { plan: "planModeApiModelId", act: "actModeApiModelId" },
-	openrouter: { plan: "planModeOpenRouterModelId", act: "actModeOpenRouterModelId" },
-	openai: { plan: "planModeOpenAiModelId", act: "actModeOpenAiModelId" },
-	"openai-native": { plan: "planModeApiModelId", act: "actModeApiModelId" },
-	"openai-codex": { plan: "planModeApiModelId", act: "actModeApiModelId" },
-	ollama: { plan: "planModeOllamaModelId", act: "actModeOllamaModelId" },
-	lmstudio: { plan: "planModeLmStudioModelId", act: "actModeLmStudioModelId" },
-	gemini: { plan: "planModeApiModelId", act: "actModeApiModelId" },
-	bedrock: { plan: "planModeApiModelId", act: "actModeApiModelId" },
-	vertex: { plan: "planModeApiModelId", act: "actModeApiModelId" },
-	deepseek: { plan: "planModeApiModelId", act: "actModeApiModelId" },
-	cline: { plan: "planModeClineModelId", act: "actModeClineModelId" },
-	"cline-pass": { plan: "planModeClinePassModelId", act: "actModeClinePassModelId" },
-	litellm: { plan: "planModeLiteLlmModelId", act: "actModeLiteLlmModelId" },
-	requesty: { plan: "planModeRequestyModelId", act: "actModeRequestyModelId" },
-	together: { plan: "planModeTogetherModelId", act: "actModeTogetherModelId" },
-	fireworks: { plan: "planModeFireworksModelId", act: "actModeFireworksModelId" },
-	groq: { plan: "planModeGroqModelId", act: "actModeGroqModelId" },
-	baseten: { plan: "planModeBasetenModelId", act: "actModeBasetenModelId" },
-	huggingface: { plan: "planModeHuggingFaceModelId", act: "actModeHuggingFaceModelId" },
-	"huawei-cloud-maas": { plan: "planModeHuaweiCloudMaasModelId", act: "actModeHuaweiCloudMaasModelId" },
-	oca: { plan: "planModeOcaModelId", act: "actModeOcaModelId" },
-	aihubmix: { plan: "planModeAihubmixModelId", act: "actModeAihubmixModelId" },
-	hicap: { plan: "planModeHicapModelId", act: "actModeHicapModelId" },
-	nousResearch: { plan: "planModeNousResearchModelId", act: "actModeNousResearchModelId" },
-	"vercel-ai-gateway": { plan: "planModeVercelAiGatewayModelId", act: "actModeVercelAiGatewayModelId" },
+const PROVIDER_MODEL_ID_MAP: Record<
+	string,
+	{ plan: keyof ApiConfiguration; act: keyof ApiConfiguration; commit: keyof ApiConfiguration }
+> = {
+	anthropic: { plan: "planModeApiModelId", act: "actModeApiModelId", commit: "commitModeApiModelId" },
+	openrouter: { plan: "planModeOpenRouterModelId", act: "actModeOpenRouterModelId", commit: "commitModeOpenRouterModelId" },
+	openai: { plan: "planModeOpenAiModelId", act: "actModeOpenAiModelId", commit: "commitModeOpenAiModelId" },
+	"openai-native": { plan: "planModeApiModelId", act: "actModeApiModelId", commit: "commitModeApiModelId" },
+	"openai-codex": { plan: "planModeApiModelId", act: "actModeApiModelId", commit: "commitModeApiModelId" },
+	ollama: { plan: "planModeOllamaModelId", act: "actModeOllamaModelId", commit: "commitModeOllamaModelId" },
+	lmstudio: { plan: "planModeLmStudioModelId", act: "actModeLmStudioModelId", commit: "commitModeLmStudioModelId" },
+	gemini: { plan: "planModeApiModelId", act: "actModeApiModelId", commit: "commitModeApiModelId" },
+	bedrock: { plan: "planModeApiModelId", act: "actModeApiModelId", commit: "commitModeApiModelId" },
+	vertex: { plan: "planModeApiModelId", act: "actModeApiModelId", commit: "commitModeApiModelId" },
+	deepseek: { plan: "planModeApiModelId", act: "actModeApiModelId", commit: "commitModeApiModelId" },
+	cline: { plan: "planModeClineModelId", act: "actModeClineModelId", commit: "commitModeClineModelId" },
+	"cline-pass": { plan: "planModeClinePassModelId", act: "actModeClinePassModelId", commit: "commitModeClinePassModelId" },
+	litellm: { plan: "planModeLiteLlmModelId", act: "actModeLiteLlmModelId", commit: "commitModeLiteLlmModelId" },
+	requesty: { plan: "planModeRequestyModelId", act: "actModeRequestyModelId", commit: "commitModeRequestyModelId" },
+	together: { plan: "planModeTogetherModelId", act: "actModeTogetherModelId", commit: "commitModeTogetherModelId" },
+	fireworks: { plan: "planModeFireworksModelId", act: "actModeFireworksModelId", commit: "commitModeFireworksModelId" },
+	groq: { plan: "planModeGroqModelId", act: "actModeGroqModelId", commit: "commitModeGroqModelId" },
+	baseten: { plan: "planModeBasetenModelId", act: "actModeBasetenModelId", commit: "commitModeBasetenModelId" },
+	huggingface: { plan: "planModeHuggingFaceModelId", act: "actModeHuggingFaceModelId", commit: "commitModeHuggingFaceModelId" },
+	"huawei-cloud-maas": {
+		plan: "planModeHuaweiCloudMaasModelId",
+		act: "actModeHuaweiCloudMaasModelId",
+		commit: "commitModeHuaweiCloudMaasModelId",
+	},
+	oca: { plan: "planModeOcaModelId", act: "actModeOcaModelId", commit: "commitModeOcaModelId" },
+	aihubmix: { plan: "planModeAihubmixModelId", act: "actModeAihubmixModelId", commit: "commitModeAihubmixModelId" },
+	hicap: { plan: "planModeHicapModelId", act: "actModeHicapModelId", commit: "commitModeHicapModelId" },
+	nousResearch: {
+		plan: "planModeNousResearchModelId",
+		act: "actModeNousResearchModelId",
+		commit: "commitModeNousResearchModelId",
+	},
+	"vercel-ai-gateway": {
+		plan: "planModeVercelAiGatewayModelId",
+		act: "actModeVercelAiGatewayModelId",
+		commit: "commitModeVercelAiGatewayModelId",
+	},
 }
 
 // ---------------------------------------------------------------------------
@@ -536,13 +551,24 @@ export function resolveModelId(providerId: string, mode: Mode, config: ApiConfig
 	// string modelId, so we stringify the selector to "vendor/family[/version/id]"
 	// and the VS Code LM handler parses it back. See sdk/vscode-lm/vscode-lm-handler.ts.
 	if (providerId === "vscode-lm") {
-		const selector = mode === "plan" ? config.planModeVsCodeLmModelSelector : config.actModeVsCodeLmModelSelector
+		const selector =
+			mode === "plan"
+				? config.planModeVsCodeLmModelSelector
+				: mode === "act"
+					? config.actModeVsCodeLmModelSelector
+					: config.commitModeVsCodeLmModelSelector
 		return selector ? stringifyVsCodeLmModelSelector(selector) || undefined : undefined
 	}
 
 	if (providerId === "sapaicore") {
-		const genericField = mode === "plan" ? "planModeApiModelId" : "actModeApiModelId"
-		const legacyField = mode === "plan" ? "planModeSapAiCoreModelId" : "actModeSapAiCoreModelId"
+		const genericField =
+			mode === "plan" ? "planModeApiModelId" : mode === "act" ? "actModeApiModelId" : "commitModeApiModelId"
+		const legacyField =
+			mode === "plan"
+				? "planModeSapAiCoreModelId"
+				: mode === "act"
+					? "actModeSapAiCoreModelId"
+					: "commitModeSapAiCoreModelId"
 		return (
 			(config[genericField] as string | undefined)?.trim() ||
 			(config[legacyField] as string | undefined)?.trim() ||
@@ -557,13 +583,13 @@ export function resolveModelId(providerId: string, mode: Mode, config: ApiConfig
 	// session use a different model than the Cline provider UI shows.
 	const modelFields = PROVIDER_MODEL_ID_MAP[providerId]
 	if (modelFields) {
-		const field = mode === "plan" ? modelFields.plan : modelFields.act
+		const field = mode === "plan" ? modelFields.plan : mode === "act" ? modelFields.act : modelFields.commit
 		return (config[field] as string | undefined)?.trim() || undefined
 	}
 
 	// Fallback to generic mode model ID fields only for providers without a
 	// dedicated model field.
-	const genericField = mode === "plan" ? "planModeApiModelId" : "actModeApiModelId"
+	const genericField = mode === "plan" ? "planModeApiModelId" : mode === "act" ? "actModeApiModelId" : "commitModeApiModelId"
 	return (config[genericField] as string | undefined)?.trim() || undefined
 }
 

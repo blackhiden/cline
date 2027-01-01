@@ -118,15 +118,29 @@ export function buildSdkProviderConfig(
 	mode: Mode,
 	options?: BuildApiHandlerOptions,
 ): ProviderConfig {
-	const providerId = (mode === "plan" ? configuration.planModeApiProvider : configuration.actModeApiProvider) ?? "cline"
+	const providerId =
+		(mode === "plan"
+			? configuration.planModeApiProvider
+			: mode === "act"
+				? configuration.actModeApiProvider
+				: configuration.commitModeApiProvider) ?? "cline"
 
 	const apiKey = resolveApiKey(providerId, configuration)
 	const modelId = resolveModelId(providerId, mode, configuration)
 	const baseUrl = resolveBaseUrl(providerId, configuration)
 
-	const reasoningEffort = mode === "plan" ? configuration.planModeReasoningEffort : configuration.actModeReasoningEffort
+	const reasoningEffort =
+		mode === "plan"
+			? configuration.planModeReasoningEffort
+			: mode === "act"
+				? configuration.actModeReasoningEffort
+				: configuration.commitModeReasoningEffort
 	const legacyThinkingBudgetTokens =
-		mode === "plan" ? configuration.planModeThinkingBudgetTokens : configuration.actModeThinkingBudgetTokens
+		mode === "plan"
+			? configuration.planModeThinkingBudgetTokens
+			: mode === "act"
+				? configuration.actModeThinkingBudgetTokens
+				: configuration.commitModeThinkingBudgetTokens
 
 	const vertexProviderConfig = providerId === "vertex" ? resolveVertexProviderConfig(configuration) : undefined
 	const sdkProviderId = toSdkProviderId(providerId)

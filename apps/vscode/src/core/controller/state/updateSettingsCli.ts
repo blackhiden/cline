@@ -36,9 +36,11 @@ export async function updateSettingsCli(controller: Controller, request: UpdateS
 			autoApprovalSettings,
 			planModeReasoningEffort,
 			actModeReasoningEffort,
+			commitModeReasoningEffort,
 			mode,
 			planModeApiProvider,
 			actModeApiProvider,
+			commitModeApiProvider,
 			// Fields requiring special logic (telemetry, merging, etc.)
 			telemetrySetting,
 			useAutoCondense,
@@ -89,6 +91,11 @@ export async function updateSettingsCli(controller: Controller, request: UpdateS
 			controller.stateManager.setGlobalState("actModeReasoningEffort", converted)
 		}
 
+		if (commitModeReasoningEffort !== undefined) {
+			const converted = normalizeOpenaiReasoningEffort(commitModeReasoningEffort)
+			controller.stateManager.setGlobalState("commitModeReasoningEffort", converted)
+		}
+
 		if (mode !== undefined) {
 			const converted = convertPlanActMode(mode)
 			// Route through the mode coordinator so an active session is rebuilt
@@ -105,6 +112,11 @@ export async function updateSettingsCli(controller: Controller, request: UpdateS
 		if (actModeApiProvider !== undefined) {
 			const converted = convertProtoToApiProvider(actModeApiProvider)
 			controller.stateManager.setGlobalState("actModeApiProvider", converted)
+		}
+
+		if (commitModeApiProvider !== undefined) {
+			const converted = convertProtoToApiProvider(commitModeApiProvider)
+			controller.stateManager.setGlobalState("commitModeApiProvider", converted)
 		}
 
 		if (controller.task) {

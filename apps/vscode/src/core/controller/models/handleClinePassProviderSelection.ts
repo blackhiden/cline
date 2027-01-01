@@ -22,11 +22,12 @@ export const CLINE_PASS_PROVIDER_ID = "cline-pass"
  */
 export function clearOrganizationForClinePassProviderSelection(
 	controller: Controller,
-	apiConfiguration: Pick<ApiConfiguration, "planModeApiProvider" | "actModeApiProvider">,
+	apiConfiguration: Pick<ApiConfiguration, "planModeApiProvider" | "actModeApiProvider" | "commitModeApiProvider">,
 ): void {
 	if (
 		apiConfiguration.planModeApiProvider !== CLINE_PASS_PROVIDER_ID &&
-		apiConfiguration.actModeApiProvider !== CLINE_PASS_PROVIDER_ID
+		apiConfiguration.actModeApiProvider !== CLINE_PASS_PROVIDER_ID &&
+		apiConfiguration.commitModeApiProvider !== CLINE_PASS_PROVIDER_ID
 	) {
 		return
 	}

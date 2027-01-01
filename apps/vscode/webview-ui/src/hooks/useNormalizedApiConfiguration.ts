@@ -36,7 +36,11 @@ function getActiveProviderAndModelId(apiConfiguration: ReturnType<typeof useExte
 	// spellings (e.g. `openai-compatible`); fold them back to the legacy
 	// `ApiProvider` spelling so the provider-keyed lookups below resolve.
 	const provider = toLegacyApiProvider(
-		(mode === "plan" ? apiConfiguration?.planModeApiProvider : apiConfiguration?.actModeApiProvider) || "anthropic",
+		(mode === "plan"
+			? apiConfiguration?.planModeApiProvider
+			: mode === "act"
+				? apiConfiguration?.actModeApiProvider
+				: apiConfiguration?.commitModeApiProvider) || "anthropic",
 	) as ApiProvider
 	const modeFields = getModeSpecificFields(apiConfiguration, mode)
 
@@ -100,7 +104,7 @@ export function useNormalizedApiConfiguration(mode: Mode): NormalizedApiConfig {
 		// or warm; if the response is `unknown`, the catalog truly has no
 		// data and the UI renders a placeholder.
 		void ModelsServiceClient.resolveModelInfo(
-			ResolveModelInfoRequest.create({ providerId: provider, modelId: modelId || undefined }),
+			ResolveModelInfoRequest.create({ providerId: provider, modelId: modelId || undefined, mode }),
 		)
 			.then((response) => {
 				if (!cancelled) {

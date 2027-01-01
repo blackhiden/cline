@@ -226,6 +226,19 @@ git diff origin/main | cline "Review these changes for issues"
 cline --json "List all TODO comments" | jq -r 'select(.type == "agent_event" and .event.text) | .event.text'
 ```
 
+## Building & Installing the VS Code Extension Locally
+
+```bash
+cd apps/vscode
+bun run build:webview
+bun run compile
+vsce package --no-dependencies
+code --install-extension claude-dev-4.1.34-5.vsix
+```
+
+`bun run compile` builds only the extension bundle; run `bun run build:webview`
+first whenever webview UI code changes.
+
 ## Contributing
 
 Start with the [Contributing Guide](CONTRIBUTING.md). Join our [Discord](https://discord.gg/cline) and head to the `#contributors` channel to connect with other contributors. Check our [careers page](https://cline.bot/join-us) for full-time roles.

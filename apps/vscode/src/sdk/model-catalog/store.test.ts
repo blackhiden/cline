@@ -316,6 +316,25 @@ describe("createProviderConfigStore", () => {
 		})
 	})
 
+	it("keeps Generate Commit selections independent from Plan/Act", async () => {
+		const { createProviderConfigStore } = await import("./store")
+		const store = createProviderConfigStore()
+		const providerId = parseProviderId("openrouter")
+		const actSelection = selectionFromModelInfo(providerId, "anthropic/claude-sonnet-4", modelInfoA)
+		const commitSelection = selectionFromModelInfo(providerId, "openai/gpt-5", modelInfoB)
+
+		// planActSeparateModelsSetting is unset (false): Plan/Act sync with each
+		// other, but Generate Commit must stay independent.
+		store.commitSelection(providerId, "act", actSelection)
+		store.commitSelection(providerId, "commit", commitSelection)
+
+		expect(store.readSelection(providerId, "act")?.modelId).toBe("anthropic/claude-sonnet-4")
+		expect(store.readSelection(providerId, "plan")?.modelId).toBe("anthropic/claude-sonnet-4")
+		expect(store.readSelection(providerId, "commit")?.modelId).toBe("openai/gpt-5")
+		expect(mocks.getApiConfiguration().actModeOpenRouterModelId).toBe("anthropic/claude-sonnet-4")
+		expect(mocks.getApiConfiguration().commitModeOpenRouterModelId).toBe("openai/gpt-5")
+	})
+
 	it("persists host catalog metadata for a dynamic LiteLLM model without turning it into an override", async () => {
 		const { createProviderConfigStore } = await import("./store")
 		const store = createProviderConfigStore()

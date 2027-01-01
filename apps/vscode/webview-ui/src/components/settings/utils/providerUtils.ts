@@ -2,6 +2,13 @@ import type { ApiConfiguration, ApiProvider, ModelInfo } from "@shared/api"
 import type { Mode } from "@shared/storage/types"
 import * as reasoningSupport from "@shared/utils/reasoning-support"
 
+/**
+ * Picks the value for the given mode from the plan/act/commit variants.
+ */
+function modeValue<T>(mode: Mode, plan: T, act: T, commit: T): T {
+	return mode === "plan" ? plan : mode === "act" ? act : commit
+}
+
 export function supportsReasoningEffortForModelId(modelId?: string, _allowShortOpenAiIds = false): boolean {
 	return reasoningSupport.supportsReasoningEffortForModel(modelId)
 }
@@ -80,92 +87,267 @@ export function getModeSpecificFields(apiConfiguration: ApiConfiguration | undef
 		}
 	}
 
-	const openRouterModelId =
-		mode === "plan" ? apiConfiguration.planModeOpenRouterModelId : apiConfiguration.actModeOpenRouterModelId
-	const openRouterModelInfo =
-		mode === "plan" ? apiConfiguration.planModeOpenRouterModelInfo : apiConfiguration.actModeOpenRouterModelInfo
+	const openRouterModelId = modeValue(
+		mode,
+		apiConfiguration.planModeOpenRouterModelId,
+		apiConfiguration.actModeOpenRouterModelId,
+		apiConfiguration.commitModeOpenRouterModelId,
+	)
+	const openRouterModelInfo = modeValue(
+		mode,
+		apiConfiguration.planModeOpenRouterModelInfo,
+		apiConfiguration.actModeOpenRouterModelInfo,
+		apiConfiguration.commitModeOpenRouterModelInfo,
+	)
 
-	const clineModelId = mode === "plan" ? apiConfiguration.planModeClineModelId : apiConfiguration.actModeClineModelId
-	const clineModelInfo = mode === "plan" ? apiConfiguration.planModeClineModelInfo : apiConfiguration.actModeClineModelInfo
-	const clinePassModelId =
-		mode === "plan" ? apiConfiguration.planModeClinePassModelId : apiConfiguration.actModeClinePassModelId
-	const clinePassModelInfo =
-		mode === "plan" ? apiConfiguration.planModeClinePassModelInfo : apiConfiguration.actModeClinePassModelInfo
+	const clineModelId = modeValue(
+		mode,
+		apiConfiguration.planModeClineModelId,
+		apiConfiguration.actModeClineModelId,
+		apiConfiguration.commitModeClineModelId,
+	)
+	const clineModelInfo = modeValue(
+		mode,
+		apiConfiguration.planModeClineModelInfo,
+		apiConfiguration.actModeClineModelInfo,
+		apiConfiguration.commitModeClineModelInfo,
+	)
+	const clinePassModelId = modeValue(
+		mode,
+		apiConfiguration.planModeClinePassModelId,
+		apiConfiguration.actModeClinePassModelId,
+		apiConfiguration.commitModeClinePassModelId,
+	)
+	const clinePassModelInfo = modeValue(
+		mode,
+		apiConfiguration.planModeClinePassModelInfo,
+		apiConfiguration.actModeClinePassModelInfo,
+		apiConfiguration.commitModeClinePassModelInfo,
+	)
 
 	return {
 		// Core fields
-		apiProvider: mode === "plan" ? apiConfiguration.planModeApiProvider : apiConfiguration.actModeApiProvider,
-		apiModelId: mode === "plan" ? apiConfiguration.planModeApiModelId : apiConfiguration.actModeApiModelId,
+		apiProvider: modeValue(
+			mode,
+			apiConfiguration.planModeApiProvider,
+			apiConfiguration.actModeApiProvider,
+			apiConfiguration.commitModeApiProvider,
+		),
+		apiModelId: modeValue(
+			mode,
+			apiConfiguration.planModeApiModelId,
+			apiConfiguration.actModeApiModelId,
+			apiConfiguration.commitModeApiModelId,
+		),
 
 		// Provider-specific model IDs
-		togetherModelId: mode === "plan" ? apiConfiguration.planModeTogetherModelId : apiConfiguration.actModeTogetherModelId,
-		fireworksModelId: mode === "plan" ? apiConfiguration.planModeFireworksModelId : apiConfiguration.actModeFireworksModelId,
-		lmStudioModelId: mode === "plan" ? apiConfiguration.planModeLmStudioModelId : apiConfiguration.actModeLmStudioModelId,
-		ollamaModelId: mode === "plan" ? apiConfiguration.planModeOllamaModelId : apiConfiguration.actModeOllamaModelId,
-		liteLlmModelId: mode === "plan" ? apiConfiguration.planModeLiteLlmModelId : apiConfiguration.actModeLiteLlmModelId,
-		requestyModelId: mode === "plan" ? apiConfiguration.planModeRequestyModelId : apiConfiguration.actModeRequestyModelId,
-		openAiModelId: mode === "plan" ? apiConfiguration.planModeOpenAiModelId : apiConfiguration.actModeOpenAiModelId,
+		togetherModelId: modeValue(
+			mode,
+			apiConfiguration.planModeTogetherModelId,
+			apiConfiguration.actModeTogetherModelId,
+			apiConfiguration.commitModeTogetherModelId,
+		),
+		fireworksModelId: modeValue(
+			mode,
+			apiConfiguration.planModeFireworksModelId,
+			apiConfiguration.actModeFireworksModelId,
+			apiConfiguration.commitModeFireworksModelId,
+		),
+		lmStudioModelId: modeValue(
+			mode,
+			apiConfiguration.planModeLmStudioModelId,
+			apiConfiguration.actModeLmStudioModelId,
+			apiConfiguration.commitModeLmStudioModelId,
+		),
+		ollamaModelId: modeValue(
+			mode,
+			apiConfiguration.planModeOllamaModelId,
+			apiConfiguration.actModeOllamaModelId,
+			apiConfiguration.commitModeOllamaModelId,
+		),
+		liteLlmModelId: modeValue(
+			mode,
+			apiConfiguration.planModeLiteLlmModelId,
+			apiConfiguration.actModeLiteLlmModelId,
+			apiConfiguration.commitModeLiteLlmModelId,
+		),
+		requestyModelId: modeValue(
+			mode,
+			apiConfiguration.planModeRequestyModelId,
+			apiConfiguration.actModeRequestyModelId,
+			apiConfiguration.commitModeRequestyModelId,
+		),
+		openAiModelId: modeValue(
+			mode,
+			apiConfiguration.planModeOpenAiModelId,
+			apiConfiguration.actModeOpenAiModelId,
+			apiConfiguration.commitModeOpenAiModelId,
+		),
 		openRouterModelId,
 		clineModelId,
 		clinePassModelId,
-		groqModelId: mode === "plan" ? apiConfiguration.planModeGroqModelId : apiConfiguration.actModeGroqModelId,
-		basetenModelId: mode === "plan" ? apiConfiguration.planModeBasetenModelId : apiConfiguration.actModeBasetenModelId,
-		huggingFaceModelId:
-			mode === "plan" ? apiConfiguration.planModeHuggingFaceModelId : apiConfiguration.actModeHuggingFaceModelId,
-		huaweiCloudMaasModelId:
-			mode === "plan" ? apiConfiguration.planModeHuaweiCloudMaasModelId : apiConfiguration.actModeHuaweiCloudMaasModelId,
-		ocaModelId: mode === "plan" ? apiConfiguration.planModeOcaModelId : apiConfiguration.actModeOcaModelId,
-		hicapModelId: mode === "plan" ? apiConfiguration.planModeHicapModelId : apiConfiguration.actModeHicapModelId,
-		aihubmixModelId: mode === "plan" ? apiConfiguration.planModeAihubmixModelId : apiConfiguration.actModeAihubmixModelId,
-		nousResearchModelId:
-			mode === "plan" ? apiConfiguration.planModeNousResearchModelId : apiConfiguration.actModeNousResearchModelId,
-		vercelAiGatewayModelId:
-			mode === "plan" ? apiConfiguration.planModeVercelAiGatewayModelId : apiConfiguration.actModeVercelAiGatewayModelId,
+		groqModelId: modeValue(
+			mode,
+			apiConfiguration.planModeGroqModelId,
+			apiConfiguration.actModeGroqModelId,
+			apiConfiguration.commitModeGroqModelId,
+		),
+		basetenModelId: modeValue(
+			mode,
+			apiConfiguration.planModeBasetenModelId,
+			apiConfiguration.actModeBasetenModelId,
+			apiConfiguration.commitModeBasetenModelId,
+		),
+		huggingFaceModelId: modeValue(
+			mode,
+			apiConfiguration.planModeHuggingFaceModelId,
+			apiConfiguration.actModeHuggingFaceModelId,
+			apiConfiguration.commitModeHuggingFaceModelId,
+		),
+		huaweiCloudMaasModelId: modeValue(
+			mode,
+			apiConfiguration.planModeHuaweiCloudMaasModelId,
+			apiConfiguration.actModeHuaweiCloudMaasModelId,
+			apiConfiguration.commitModeHuaweiCloudMaasModelId,
+		),
+		ocaModelId: modeValue(
+			mode,
+			apiConfiguration.planModeOcaModelId,
+			apiConfiguration.actModeOcaModelId,
+			apiConfiguration.commitModeOcaModelId,
+		),
+		hicapModelId: modeValue(
+			mode,
+			apiConfiguration.planModeHicapModelId,
+			apiConfiguration.actModeHicapModelId,
+			apiConfiguration.commitModeHicapModelId,
+		),
+		aihubmixModelId: modeValue(
+			mode,
+			apiConfiguration.planModeAihubmixModelId,
+			apiConfiguration.actModeAihubmixModelId,
+			apiConfiguration.commitModeAihubmixModelId,
+		),
+		nousResearchModelId: modeValue(
+			mode,
+			apiConfiguration.planModeNousResearchModelId,
+			apiConfiguration.actModeNousResearchModelId,
+			apiConfiguration.commitModeNousResearchModelId,
+		),
+		vercelAiGatewayModelId: modeValue(
+			mode,
+			apiConfiguration.planModeVercelAiGatewayModelId,
+			apiConfiguration.actModeVercelAiGatewayModelId,
+			apiConfiguration.commitModeVercelAiGatewayModelId,
+		),
 
 		// Model info objects
-		openAiModelInfo: mode === "plan" ? apiConfiguration.planModeOpenAiModelInfo : apiConfiguration.actModeOpenAiModelInfo,
-		liteLlmModelInfo: mode === "plan" ? apiConfiguration.planModeLiteLlmModelInfo : apiConfiguration.actModeLiteLlmModelInfo,
+		openAiModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeOpenAiModelInfo,
+			apiConfiguration.actModeOpenAiModelInfo,
+			apiConfiguration.commitModeOpenAiModelInfo,
+		),
+		liteLlmModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeLiteLlmModelInfo,
+			apiConfiguration.actModeLiteLlmModelInfo,
+			apiConfiguration.commitModeLiteLlmModelInfo,
+		),
 		openRouterModelInfo,
 		clineModelInfo,
 		clinePassModelInfo,
-		requestyModelInfo:
-			mode === "plan" ? apiConfiguration.planModeRequestyModelInfo : apiConfiguration.actModeRequestyModelInfo,
-		groqModelInfo: mode === "plan" ? apiConfiguration.planModeGroqModelInfo : apiConfiguration.actModeGroqModelInfo,
-		basetenModelInfo: mode === "plan" ? apiConfiguration.planModeBasetenModelInfo : apiConfiguration.actModeBasetenModelInfo,
-		huggingFaceModelInfo:
-			mode === "plan" ? apiConfiguration.planModeHuggingFaceModelInfo : apiConfiguration.actModeHuggingFaceModelInfo,
-		vsCodeLmModelSelector:
-			mode === "plan" ? apiConfiguration.planModeVsCodeLmModelSelector : apiConfiguration.actModeVsCodeLmModelSelector,
-		hicapModelInfo: mode === "plan" ? apiConfiguration.planModeHicapModelInfo : apiConfiguration.actModeHicapModelInfo,
-		aihubmixModelInfo:
-			mode === "plan" ? apiConfiguration.planModeAihubmixModelInfo : apiConfiguration.actModeAihubmixModelInfo,
-		vercelAiGatewayModelInfo:
-			mode === "plan"
-				? apiConfiguration.planModeVercelAiGatewayModelInfo
-				: apiConfiguration.actModeVercelAiGatewayModelInfo,
+		requestyModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeRequestyModelInfo,
+			apiConfiguration.actModeRequestyModelInfo,
+			apiConfiguration.commitModeRequestyModelInfo,
+		),
+		groqModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeGroqModelInfo,
+			apiConfiguration.actModeGroqModelInfo,
+			apiConfiguration.commitModeGroqModelInfo,
+		),
+		basetenModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeBasetenModelInfo,
+			apiConfiguration.actModeBasetenModelInfo,
+			apiConfiguration.commitModeBasetenModelInfo,
+		),
+		huggingFaceModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeHuggingFaceModelInfo,
+			apiConfiguration.actModeHuggingFaceModelInfo,
+			apiConfiguration.commitModeHuggingFaceModelInfo,
+		),
+		vsCodeLmModelSelector: modeValue(
+			mode,
+			apiConfiguration.planModeVsCodeLmModelSelector,
+			apiConfiguration.actModeVsCodeLmModelSelector,
+			apiConfiguration.commitModeVsCodeLmModelSelector,
+		),
+		hicapModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeHicapModelInfo,
+			apiConfiguration.actModeHicapModelInfo,
+			apiConfiguration.commitModeHicapModelInfo,
+		),
+		aihubmixModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeAihubmixModelInfo,
+			apiConfiguration.actModeAihubmixModelInfo,
+			apiConfiguration.commitModeAihubmixModelInfo,
+		),
+		vercelAiGatewayModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeVercelAiGatewayModelInfo,
+			apiConfiguration.actModeVercelAiGatewayModelInfo,
+			apiConfiguration.commitModeVercelAiGatewayModelInfo,
+		),
 
 		// AWS Bedrock fields
-		awsBedrockCustomSelected:
-			mode === "plan"
-				? apiConfiguration.planModeAwsBedrockCustomSelected
-				: apiConfiguration.actModeAwsBedrockCustomSelected,
-		awsBedrockCustomModelBaseId:
-			mode === "plan"
-				? apiConfiguration.planModeAwsBedrockCustomModelBaseId
-				: apiConfiguration.actModeAwsBedrockCustomModelBaseId,
+		awsBedrockCustomSelected: modeValue(
+			mode,
+			apiConfiguration.planModeAwsBedrockCustomSelected,
+			apiConfiguration.actModeAwsBedrockCustomSelected,
+			apiConfiguration.commitModeAwsBedrockCustomSelected,
+		),
+		awsBedrockCustomModelBaseId: modeValue(
+			mode,
+			apiConfiguration.planModeAwsBedrockCustomModelBaseId,
+			apiConfiguration.actModeAwsBedrockCustomModelBaseId,
+			apiConfiguration.commitModeAwsBedrockCustomModelBaseId,
+		),
 
 		// Huawei Cloud Maas Model Info
-		huaweiCloudMaasModelInfo:
-			mode === "plan"
-				? apiConfiguration.planModeHuaweiCloudMaasModelInfo
-				: apiConfiguration.actModeHuaweiCloudMaasModelInfo,
+		huaweiCloudMaasModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeHuaweiCloudMaasModelInfo,
+			apiConfiguration.actModeHuaweiCloudMaasModelInfo,
+			apiConfiguration.commitModeHuaweiCloudMaasModelInfo,
+		),
 
 		// Other mode-specific fields
-		thinkingBudgetTokens:
-			mode === "plan" ? apiConfiguration.planModeThinkingBudgetTokens : apiConfiguration.actModeThinkingBudgetTokens,
-		reasoningEffort: mode === "plan" ? apiConfiguration.planModeReasoningEffort : apiConfiguration.actModeReasoningEffort,
+		thinkingBudgetTokens: modeValue(
+			mode,
+			apiConfiguration.planModeThinkingBudgetTokens,
+			apiConfiguration.actModeThinkingBudgetTokens,
+			apiConfiguration.commitModeThinkingBudgetTokens,
+		),
+		reasoningEffort: modeValue(
+			mode,
+			apiConfiguration.planModeReasoningEffort,
+			apiConfiguration.actModeReasoningEffort,
+			apiConfiguration.commitModeReasoningEffort,
+		),
 		// Oracle Code Assist
-		ocaModelInfo: mode === "plan" ? apiConfiguration.planModeOcaModelInfo : apiConfiguration.actModeOcaModelInfo,
+		ocaModelInfo: modeValue(
+			mode,
+			apiConfiguration.planModeOcaModelInfo,
+			apiConfiguration.actModeOcaModelInfo,
+			apiConfiguration.commitModeOcaModelInfo,
+		),
 	}
 }
 

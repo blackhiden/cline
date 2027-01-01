@@ -244,7 +244,9 @@ export const SapAiCoreProvider = ({ showModelOptions, isPopup, currentMode }: Sa
 										apiConfiguration?.[
 											currentMode === "plan"
 												? "planModeSapAiCoreDeploymentId"
-												: "actModeSapAiCoreDeploymentId"
+												: currentMode === "act"
+													? "actModeSapAiCoreDeploymentId"
+													: "commitModeSapAiCoreDeploymentId"
 										]
 									}
 									selectedModelId={selectedModelId || ""}

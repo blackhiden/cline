@@ -40,6 +40,11 @@ export async function resolveModelInfo(
 ): Promise<ResolveModelInfoResponse> {
 	const providerId = parseProviderIdRequest(request.providerId)
 	const requestedModelId = request.modelId?.trim() || ""
+	// Generate Commit mode is independent: when the caller names a mode, only
+	// that mode's committed selection is considered (never another mode's).
+	const requestedMode =
+		request.mode === "plan" || request.mode === "act" || request.mode === "commit" ? request.mode : undefined
+	const selectionModes: readonly ("plan" | "act" | "commit")[] = requestedMode ? [requestedMode] : ["act", "plan"]
 
 	const store = controller.getProviderConfigStore()
 	// A committed selection whose metadata is pure fallback fabrication (no
@@ -47,7 +52,7 @@ export async function resolveModelInfo(
 	// catalog below; it is kept only as a last resort before "unknown".
 	let fallbackSelection: ReturnType<typeof store.readSelection>
 	if (requestedModelId) {
-		for (const mode of ["act", "plan"] as const) {
+		for (const mode of selectionModes) {
 			const selection = store.readSelection(providerId, mode)
 			if (selection?.modelId !== requestedModelId) {
 				continue
@@ -78,7 +83,7 @@ export async function resolveModelInfo(
 		// when the asking mode has no committed state field, and in that state
 		// readSelection falls through to the single provider-level entry in
 		// providers.json — the same answer for both modes.
-		for (const mode of ["act", "plan"] as const) {
+		for (const mode of selectionModes) {
 			const selection = store.readSelection(providerId, mode)
 			if (selection) {
 				return ResolveModelInfoResponse.create({

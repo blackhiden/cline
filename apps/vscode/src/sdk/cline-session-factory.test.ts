@@ -17,6 +17,7 @@ import {
 	normalizeSdkBaseUrl,
 	resolveApiKey,
 	resolveAzureProviderConfig,
+	resolveModelId,
 	resolveProviderFetch,
 	updateHistoryItem,
 } from "./cline-session-factory"
@@ -141,6 +142,31 @@ function makeBaseConfig(overrides: Partial<CoreSessionConfig> = {}): CoreSession
 // ---------------------------------------------------------------------------
 // provider/model defaults
 // ---------------------------------------------------------------------------
+
+describe("resolveModelId", () => {
+	it("resolves the independent commit-mode model for the commit mode", () => {
+		const config = {
+			planModeApiProvider: "anthropic",
+			planModeApiModelId: "plan-model",
+			actModeApiProvider: "openai",
+			actModeApiModelId: "act-model",
+			commitModeApiProvider: "cline",
+			commitModeClineModelId: "commit-model",
+		} as never
+
+		expect(resolveModelId("cline", "commit", config)).toBe("commit-model")
+		expect(resolveModelId("cline", "plan", config)).toBeUndefined()
+		expect(resolveModelId("cline", "act", config)).toBeUndefined()
+	})
+
+	it("falls back to the generic commit-mode model id for providers without a dedicated field", () => {
+		const config = {
+			commitModeApiModelId: "commit-generic-model",
+		} as never
+
+		expect(resolveModelId("anthropic", "commit", config)).toBe("commit-generic-model")
+	})
+})
 
 describe("getDefaultModelIdForProvider", () => {
 	it("uses the SDK provider catalog for the Cline default model", () => {

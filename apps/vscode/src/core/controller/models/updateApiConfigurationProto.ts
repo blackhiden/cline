@@ -43,6 +43,10 @@ export async function updateApiConfigurationProto(
 				protoApiConfiguration.actModeApiProvider !== undefined
 					? convertProtoToApiProvider(protoApiConfiguration.actModeApiProvider!)
 					: undefined,
+			commitModeApiProvider:
+				protoApiConfiguration.commitModeApiProvider !== undefined
+					? convertProtoToApiProvider(protoApiConfiguration.commitModeApiProvider!)
+					: undefined,
 
 			// Convert ModelInfo objects (empty arrays → undefined)
 			// Plan Mode

@@ -103,10 +103,15 @@ export const MoonshotProvider = ({ showModelOptions, isPopup, currentMode }: Moo
 												updates: { options: { planModeApiModelId: value } },
 												updateMask: ["options.planModeApiModelId"],
 											}
-										: {
-												updates: { options: { actModeApiModelId: value } },
-												updateMask: ["options.actModeApiModelId"],
-											},
+										: currentMode === "act"
+											? {
+													updates: { options: { actModeApiModelId: value } },
+													updateMask: ["options.actModeApiModelId"],
+												}
+											: {
+													updates: { options: { commitModeApiModelId: value } },
+													updateMask: ["options.commitModeApiModelId"],
+												},
 								),
 							)
 						}}

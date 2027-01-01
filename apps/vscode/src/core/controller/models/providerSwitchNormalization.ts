@@ -6,7 +6,15 @@ import type { ApiConfiguration, ApiProvider } from "@/shared/api"
 import { getProviderModelIdKey } from "@/shared/storage/provider-keys"
 
 type ProviderSwitchConfig = Partial<
-	Pick<ApiConfiguration, "planModeApiProvider" | "actModeApiProvider" | "planModeApiModelId" | "actModeApiModelId">
+	Pick<
+		ApiConfiguration,
+		| "planModeApiProvider"
+		| "actModeApiProvider"
+		| "commitModeApiProvider"
+		| "planModeApiModelId"
+		| "actModeApiModelId"
+		| "commitModeApiModelId"
+	>
 >
 
 const modeFields = {
@@ -17,6 +25,10 @@ const modeFields = {
 	act: {
 		provider: "actModeApiProvider",
 		modelId: "actModeApiModelId",
+	},
+	commit: {
+		provider: "commitModeApiProvider",
+		modelId: "commitModeApiModelId",
 	},
 } as const
 

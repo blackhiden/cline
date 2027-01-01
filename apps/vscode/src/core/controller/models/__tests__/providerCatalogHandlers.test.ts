@@ -325,6 +325,33 @@ describe("provider model catalog handlers", () => {
 		expect(stateManager.flushPendingState).toHaveBeenCalledTimes(1)
 	})
 
+	it("commitModelSelection accepts the commit mode and writes commit-mode state", async () => {
+		const { commitModelSelection } = await import("../commitModelSelection")
+		const providerId = parseProviderId("deepseek")
+		const store = makeStore({ providerId })
+		const stateManager: TestStateManager = {
+			setGlobalStateBatch: vi.fn(),
+			flushPendingState: vi.fn(async () => undefined),
+		}
+		const controller = makeController(store, makeCatalog(), stateManager)
+
+		await commitModelSelection(controller, {
+			providerId: "deepseek",
+			mode: "commit",
+			modelId: "deepseek-v4-flash",
+		})
+
+		expect(store.commitSelection).toHaveBeenCalledWith(providerId, "commit", {
+			providerId,
+			modelId: "deepseek-v4-flash",
+			overrides: undefined,
+		})
+		expect(stateManager.setGlobalStateBatch).toHaveBeenCalledWith({
+			commitModeApiProvider: "deepseek",
+			commitModeApiModelId: "deepseek-v4-flash",
+		})
+	})
+
 	it("commitModelSelection carries cached dynamic model metadata into the host store", async () => {
 		const { commitModelSelection } = await import("../commitModelSelection")
 		const providerId = parseProviderId("litellm")
@@ -538,7 +565,7 @@ describe("provider model catalog handlers", () => {
 				modelId: "deepseek-v4-flash",
 				overrides: ModelOverrides.create({ capabilities: ["prompt-cache"] }),
 			}),
-		).rejects.toThrow('mode must be "plan" or "act"')
+		).rejects.toThrow('mode must be "plan", "act", or "commit"')
 		expect(store.commitSelection).not.toHaveBeenCalled()
 	})
 })

@@ -36,18 +36,20 @@ function parseFieldMask(updateMask: string[]): {
 }
 
 /**
- * Gets the alternate mode field name (e.g., planModeX <-> actModeX)
- * @param fieldName The field name to get alternate for
- * @returns The alternate mode field name or null if not a mode-specific field
+ * Gets the other Plan/Act mode field name for a mode-specific field
+ * (e.g., planModeX -> [actModeX]). Generate Commit mode is always independent
+ * and is never synced with Plan/Act.
+ * @param fieldName The field name to get counterparts for
+ * @returns The counterpart mode field names, or an empty array if not a mode-specific field
  */
-function getAlternateModeField(fieldName: string): string | null {
-	if (fieldName.startsWith("planMode")) {
-		return fieldName.replace("planMode", "actMode")
+function getModeCounterpartFields(fieldName: string): string[] {
+	const match = fieldName.match(/^(planMode|actMode)(.*)$/)
+	if (!match) {
+		return []
 	}
-	if (fieldName.startsWith("actMode")) {
-		return fieldName.replace("actMode", "planMode")
-	}
-	return null
+	const suffix = match[2]
+	const counterpart = match[1] === "planMode" ? "actMode" : "planMode"
+	return [`${counterpart}${suffix}`]
 }
 
 /**
@@ -92,7 +94,11 @@ export async function updateApiConfiguration(controller: Controller, request: Up
 		}
 
 		// Process options based on field mask
-		const options: Partial<ApiHandlerOptions> & { planModeApiProvider?: ApiProvider; actModeApiProvider?: ApiProvider } = {}
+		const options: Partial<ApiHandlerOptions> & {
+			planModeApiProvider?: ApiProvider
+			actModeApiProvider?: ApiProvider
+			commitModeApiProvider?: ApiProvider
+		} = {}
 		if (protoOptions && maskOptionsFields.size > 0) {
 			// Validate all masked fields exist
 			for (const fieldName of maskOptionsFields) {
@@ -112,20 +118,21 @@ export async function updateApiConfiguration(controller: Controller, request: Up
 						options.planModeApiProvider = convertProtoToApiProvider(value)
 					} else if (key === "actModeApiProvider") {
 						options.actModeApiProvider = convertProtoToApiProvider(value)
+					} else if (key === "commitModeApiProvider") {
+						options.commitModeApiProvider = convertProtoToApiProvider(value)
 					} else {
 						options[key as keyof ApiHandlerOptions] = value
 					}
 
-					// If mode configs should be synced, also update the alternate mode field
+					// If mode configs should be synced, also update the other Plan/Act mode field
 					if (!separateModeConfigs) {
-						const alternateField = getAlternateModeField(key)
-						if (alternateField) {
-							if (alternateField === "planModeApiProvider") {
+						for (const counterpart of getModeCounterpartFields(key)) {
+							if (counterpart === "planModeApiProvider") {
 								options.planModeApiProvider = convertProtoToApiProvider(value)
-							} else if (alternateField === "actModeApiProvider") {
+							} else if (counterpart === "actModeApiProvider") {
 								options.actModeApiProvider = convertProtoToApiProvider(value)
 							} else {
-								options[alternateField as keyof ApiHandlerOptions] = value
+								options[counterpart as keyof ApiHandlerOptions] = value
 							}
 						}
 					}

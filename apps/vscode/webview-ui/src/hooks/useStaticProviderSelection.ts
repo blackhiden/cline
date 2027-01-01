@@ -47,7 +47,11 @@ export function useStaticProviderSelection(
 	const hideUsageCost = useProviderUsageCostDisplay(providerId) !== "show"
 
 	const fallbackSavedModelId =
-		currentMode === "plan" ? apiConfiguration?.planModeApiModelId : apiConfiguration?.actModeApiModelId
+		currentMode === "plan"
+			? apiConfiguration?.planModeApiModelId
+			: currentMode === "act"
+				? apiConfiguration?.actModeApiModelId
+				: apiConfiguration?.commitModeApiModelId
 	const savedModelId = options.savedModelId ?? fallbackSavedModelId
 
 	const { selectedModelId, selectedModelInfo } = useMemo(() => {

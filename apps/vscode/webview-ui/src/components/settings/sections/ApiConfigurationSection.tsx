@@ -77,39 +77,45 @@ const LocalModelSettings = ({
 	return (
 		<>
 			{/* Tabs container */}
-			{planActSeparateModelsSetting ? (
-				<div className="rounded-md mb-5">
-					<div className="flex gap-px mb-[10px] -mt-2 border-0 border-b border-solid border-(--vscode-panel-border)">
-						<TabButton
-							disabled={currentTab === "plan"}
-							isActive={currentTab === "plan"}
-							onClick={() => setCurrentTab("plan")}
-							style={{
-								opacity: 1,
-								cursor: "pointer",
-							}}>
-							Plan Mode
-						</TabButton>
-						<TabButton
-							disabled={currentTab === "act"}
-							isActive={currentTab === "act"}
-							onClick={() => setCurrentTab("act")}
-							style={{
-								opacity: 1,
-								cursor: "pointer",
-							}}>
-							Act Mode
-						</TabButton>
-					</div>
-
-					{/* Content container */}
-					<div className="-mb-3">
-						<ApiOptions currentMode={currentTab} initialModelTab={initialModelTab} showModelOptions={true} />
-					</div>
+			<div className="rounded-md mb-5">
+				<div className="flex gap-px mb-[10px] -mt-2 border-0 border-b border-solid border-(--vscode-panel-border)">
+					<TabButton
+						disabled={currentTab === "plan"}
+						isActive={currentTab === "plan"}
+						onClick={() => setCurrentTab("plan")}
+						style={{
+							opacity: 1,
+							cursor: "pointer",
+						}}>
+						Plan Mode
+					</TabButton>
+					<TabButton
+						disabled={currentTab === "act"}
+						isActive={currentTab === "act"}
+						onClick={() => setCurrentTab("act")}
+						style={{
+							opacity: 1,
+							cursor: "pointer",
+						}}>
+						Act Mode
+					</TabButton>
+					<TabButton
+						disabled={currentTab === "commit"}
+						isActive={currentTab === "commit"}
+						onClick={() => setCurrentTab("commit")}
+						style={{
+							opacity: 1,
+							cursor: "pointer",
+						}}>
+						Generate Commit
+					</TabButton>
 				</div>
-			) : (
-				<ApiOptions currentMode={mode} initialModelTab={initialModelTab} showModelOptions={true} />
-			)}
+
+				{/* Content container */}
+				<div className="-mb-3">
+					<ApiOptions currentMode={currentTab} initialModelTab={initialModelTab} showModelOptions={true} />
+				</div>
+			</div>
 
 			<div className="mb-[5px]">
 				<VSCodeCheckbox
@@ -120,7 +126,7 @@ const LocalModelSettings = ({
 						try {
 							// If unchecking the toggle, wait a bit for state to update, then sync configurations
 							if (!checked) {
-								await syncModeConfigurations(apiConfiguration, currentTab, handleFieldsChange)
+								await syncModeConfigurations(apiConfiguration, mode, handleFieldsChange)
 							}
 							await StateServiceClient.updateSettings(
 								UpdateSettingsRequest.create({

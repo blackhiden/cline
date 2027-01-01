@@ -39,8 +39,12 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 				actModeApiProvider: protoApiConfiguration.actModeApiProvider
 					? convertProtoToApiProvider(protoApiConfiguration.actModeApiProvider)
 					: undefined,
+				commitModeApiProvider: protoApiConfiguration.commitModeApiProvider
+					? convertProtoToApiProvider(protoApiConfiguration.commitModeApiProvider)
+					: undefined,
 				planModeReasoningEffort: protoApiConfiguration.planModeReasoningEffort as OpenaiReasoningEffort | undefined,
 				actModeReasoningEffort: protoApiConfiguration.actModeReasoningEffort as OpenaiReasoningEffort | undefined,
+				commitModeReasoningEffort: protoApiConfiguration.commitModeReasoningEffort as OpenaiReasoningEffort | undefined,
 			}
 
 			const previousApiConfiguration = controller.stateManager.getApiConfiguration()

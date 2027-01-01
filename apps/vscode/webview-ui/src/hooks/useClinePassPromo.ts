@@ -29,7 +29,12 @@ export function useClinePassPromo() {
 
 	// Mirrors the switch action's scope: with separate plan/act models the
 	// promos only affect (and therefore only reflect) the current mode.
-	const currentModeProvider = mode === "plan" ? apiConfiguration?.planModeApiProvider : apiConfiguration?.actModeApiProvider
+	const currentModeProvider =
+		mode === "plan"
+			? apiConfiguration?.planModeApiProvider
+			: mode === "act"
+				? apiConfiguration?.actModeApiProvider
+				: apiConfiguration?.commitModeApiProvider
 	const isUsingClinePass = planActSeparateModelsSetting
 		? currentModeProvider === CLINE_PASS_PROVIDER_ID
 		: apiConfiguration?.planModeApiProvider === CLINE_PASS_PROVIDER_ID ||

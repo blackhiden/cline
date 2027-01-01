@@ -4,6 +4,7 @@ import { getProviderCollectionSync } from "@cline/llms"
 import { SettingsKey } from "@shared/storage/state-keys"
 import { toSdkProviderId } from "@/sdk/model-catalog/sdk-provider-id"
 import { toLegacyApiProvider } from "@/shared/model-catalog/provider-helpers"
+import type { Mode } from "@/shared/storage/types"
 import {
 	type ApiProvider,
 	clinePassDefaultModelId,
@@ -65,7 +66,7 @@ const NON_SDK_PROVIDER_DEFAULTS: Partial<Record<ApiProvider, string>> = {
  * Get the provider-specific model ID key for a given provider and mode.
  * Different providers store their model IDs in different state keys.
  */
-export function getProviderModelIdKey(provider: ApiProvider | string, mode: "act" | "plan"): SettingsKey {
+export function getProviderModelIdKey(provider: ApiProvider | string, mode: Mode): SettingsKey {
 	const legacyProvider = toLegacyApiProvider(provider)
 	const keySuffix = ProviderKeyMap[legacyProvider]
 	if (keySuffix) {

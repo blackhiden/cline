@@ -5,6 +5,15 @@ import { Mode } from "@shared/storage/types"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { ModelsServiceClient } from "@/services/grpc-client"
 
+/**
+ * Derives the commit-mode counterpart of an act-mode configuration field
+ * (e.g. `actModeApiModelId` → `commitModeApiModelId`). Commit mode mirrors
+ * the act-mode field set with a `commitMode` prefix.
+ */
+function commitModeFieldFor(field: keyof ApiConfiguration): keyof ApiConfiguration {
+	return String(field).replace("actMode", "commitMode") as keyof ApiConfiguration
+}
+
 export const useApiConfigurationHandlers = () => {
 	const { apiConfiguration, planActSeparateModelsSetting } = useExtensionState()
 
@@ -60,8 +69,14 @@ export const useApiConfigurationHandlers = () => {
 		value: ApiConfiguration[PlanK] & ApiConfiguration[ActK], // Intersection ensures value is compatible with both field types
 		currentMode: Mode,
 	) => {
+		// Generate Commit mode is always independent: editing it never touches
+		// Plan/Act, and editing Plan/Act never touches it.
+		if (currentMode === "commit") {
+			await handleFieldChange(commitModeFieldFor(fieldPair.act), value)
+			return
+		}
 		if (planActSeparateModelsSetting) {
-			const targetField = fieldPair[currentMode]
+			const targetField = currentMode === "plan" ? fieldPair.plan : fieldPair.act
 			await handleFieldChange(targetField, value)
 		} else {
 			await handleFieldsChange({
@@ -86,6 +101,16 @@ export const useApiConfigurationHandlers = () => {
 		values: T,
 		currentMode: Mode,
 	) => {
+		// Generate Commit mode is always independent: editing it never touches
+		// Plan/Act, and editing Plan/Act never touches it.
+		if (currentMode === "commit") {
+			const updates: Partial<ApiConfiguration> = {}
+			Object.entries(fieldPairs).forEach(([key, { act }]) => {
+				updates[commitModeFieldFor(act)] = values[key]
+			})
+			await handleFieldsChange(updates)
+			return
+		}
 		if (planActSeparateModelsSetting) {
 			// Update only the current mode's fields
 			const updates: Partial<ApiConfiguration> = {}
@@ -95,7 +120,7 @@ export const useApiConfigurationHandlers = () => {
 			})
 			await handleFieldsChange(updates)
 		} else {
-			// Update both modes' fields
+			// Update Plan and Act fields (Generate Commit stays independent)
 			const updates: Partial<ApiConfiguration> = {}
 			Object.entries(fieldPairs).forEach(([key, { plan, act }]) => {
 				updates[plan] = values[key]

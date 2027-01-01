@@ -229,6 +229,9 @@ message ProviderModelsResponse {
 message ResolveModelInfoRequest {
   string provider_id = 1;
   optional string model_id = 2;
+  // Optional mode ("plan" | "act" | "commit"). When set, only that mode's
+  // committed selection is considered (Generate Commit is independent).
+  optional string mode = 3;
 }
 
 message ResolveModelInfoResponse {
@@ -271,6 +274,7 @@ message ProviderConfigResponse {
   optional string account_id = 9;
   optional CommittedModelSelection plan_selection = 10;
   optional CommittedModelSelection act_selection = 11;
+  optional CommittedModelSelection commit_selection = 16;
   optional AwsProviderConfig aws = 12;
   optional GcpProviderConfig gcp = 13;
   // Provider-level context window (providers.json `contextWindow`). Used by
@@ -554,6 +558,47 @@ message ModelsApiOptions {
   optional OpenRouterModelInfo act_mode_cline_model_info = 236;
   optional string act_mode_cline_pass_model_id = 237;
   optional OpenRouterModelInfo act_mode_cline_pass_model_info = 238;
+
+  // Commit mode configurations
+  optional string commit_mode_api_provider = 300;
+  optional string commit_mode_api_model_id = 301;
+  optional int64 commit_mode_thinking_budget_tokens = 302;
+  optional string commit_mode_reasoning_effort = 303;
+  optional LanguageModelChatSelector commit_mode_vs_code_lm_model_selector = 304;
+  optional bool commit_mode_aws_bedrock_custom_selected = 305;
+  optional string commit_mode_aws_bedrock_custom_model_base_id = 306;
+  optional string commit_mode_open_router_model_id = 307;
+  optional OpenRouterModelInfo commit_mode_open_router_model_info = 308;
+  optional string commit_mode_open_ai_model_id = 309;
+  optional OpenAiCompatibleModelInfo commit_mode_open_ai_model_info = 310;
+  optional string commit_mode_ollama_model_id = 311;
+  optional string commit_mode_lm_studio_model_id = 312;
+  optional string commit_mode_lite_llm_model_id = 313;
+  optional LiteLLMModelInfo commit_mode_lite_llm_model_info = 314;
+  optional string commit_mode_requesty_model_id = 315;
+  optional OpenRouterModelInfo commit_mode_requesty_model_info = 316;
+  optional string commit_mode_together_model_id = 317;
+  optional string commit_mode_fireworks_model_id = 318;
+  optional string commit_mode_sap_ai_core_model_id = 319;
+  optional string commit_mode_sap_ai_core_deployment_id = 320;
+  optional string commit_mode_groq_model_id = 321;
+  optional OpenRouterModelInfo commit_mode_groq_model_info = 322;
+  optional string commit_mode_hugging_face_model_id = 323;
+  optional OpenRouterModelInfo commit_mode_hugging_face_model_info = 324;
+  optional string commit_mode_huawei_cloud_maas_model_id = 325;
+  optional OpenRouterModelInfo commit_mode_huawei_cloud_maas_model_info = 326;
+  optional string commit_mode_baseten_model_id = 327;
+  optional OpenRouterModelInfo commit_mode_baseten_model_info = 328;
+  optional string commit_mode_vercel_ai_gateway_model_id = 329;
+  optional OpenRouterModelInfo commit_mode_vercel_ai_gateway_model_info = 330;
+  optional string commit_mode_oca_model_id = 331;
+  optional OcaModelInfo commit_mode_oca_model_info = 332;
+  optional string commit_mode_aihubmix_model_id = 333;
+  optional OpenAiCompatibleModelInfo commit_mode_aihubmix_model_info = 334;
+  optional string commit_mode_cline_model_id = 335;
+  optional OpenRouterModelInfo commit_mode_cline_model_info = 336;
+  optional string commit_mode_cline_pass_model_id = 337;
+  optional OpenRouterModelInfo commit_mode_cline_pass_model_info = 338;
 }
 
 // Request for updating API configuration (legacy - uses combined configuration)
@@ -877,4 +922,50 @@ message ModelsApiConfiguration {
   optional OpenRouterModelInfo act_mode_cline_model_info = 241;
   optional string act_mode_cline_pass_model_id = 242;
   optional OpenRouterModelInfo act_mode_cline_pass_model_info = 243;
+
+  // Commit mode configurations
+  optional string commit_mode_api_provider = 300;
+  optional string commit_mode_api_model_id = 301;
+  optional int64 commit_mode_thinking_budget_tokens = 302;
+  optional string commit_mode_reasoning_effort = 303;
+  optional LanguageModelChatSelector commit_mode_vs_code_lm_model_selector = 304;
+  optional bool commit_mode_aws_bedrock_custom_selected = 305;
+  optional string commit_mode_aws_bedrock_custom_model_base_id = 306;
+  optional string commit_mode_open_router_model_id = 307;
+  optional OpenRouterModelInfo commit_mode_open_router_model_info = 308;
+  optional string commit_mode_open_ai_model_id = 309;
+  optional OpenAiCompatibleModelInfo commit_mode_open_ai_model_info = 310;
+  optional string commit_mode_ollama_model_id = 311;
+  optional string commit_mode_lm_studio_model_id = 312;
+  optional string commit_mode_lite_llm_model_id = 313;
+  optional LiteLLMModelInfo commit_mode_lite_llm_model_info = 314;
+  optional string commit_mode_requesty_model_id = 315;
+  optional OpenRouterModelInfo commit_mode_requesty_model_info = 316;
+  optional string commit_mode_together_model_id = 317;
+  optional string commit_mode_fireworks_model_id = 318;
+  optional string commit_mode_sap_ai_core_model_id = 319;
+  optional string commit_mode_sap_ai_core_deployment_id = 320;
+  optional string commit_mode_groq_model_id = 321;
+  optional OpenRouterModelInfo commit_mode_groq_model_info = 322;
+  optional string commit_mode_hugging_face_model_id = 323;
+  optional OpenRouterModelInfo commit_mode_hugging_face_model_info = 324;
+  optional string commit_mode_huawei_cloud_maas_model_id = 325;
+  optional OpenRouterModelInfo commit_mode_huawei_cloud_maas_model_info = 326;
+  optional string commit_mode_baseten_model_id = 327;
+  optional OpenRouterModelInfo commit_mode_baseten_model_info = 328;
+  optional string commit_mode_vercel_ai_gateway_model_id = 329;
+  optional OpenRouterModelInfo commit_mode_vercel_ai_gateway_model_info = 330;
+  optional string commit_mode_oca_model_id = 331;
+  optional OcaModelInfo commit_mode_oca_model_info = 332;
+  optional string commit_mode_oca_reasoning_effort = 333;
+  optional string commit_mode_hicap_model_id = 334;
+  optional OpenRouterModelInfo commit_mode_hicap_model_info = 335;
+  optional string commit_mode_aihubmix_model_id = 336;
+  optional OpenAiCompatibleModelInfo commit_mode_aihubmix_model_info = 337;
+  optional string commit_mode_nous_research_model_id = 338;
+  optional string gemini_commit_mode_thinking_level = 339;
+  optional string commit_mode_cline_model_id = 340;
+  optional OpenRouterModelInfo commit_mode_cline_model_info = 341;
+  optional string commit_mode_cline_pass_model_id = 342;
+  optional OpenRouterModelInfo commit_mode_cline_pass_model_info = 343;
 }

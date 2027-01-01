@@ -51,7 +51,7 @@ export function TaskCompletionSound() {
 			phase,
 			previousPhase,
 			enabled: !!notificationSoundEnabled,
-			mode,
+			mode: mode === "plan" ? "plan" : "act",
 			muteWhenFocused: !!notificationSoundMuteWhenFocused,
 			muteInPlanMode: !!notificationSoundMuteInPlanMode,
 			muteInActMode: !!notificationSoundMuteInActMode,

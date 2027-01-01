@@ -3,9 +3,11 @@ import * as vscode from "vscode"
 import { Controller } from "@/core/controller"
 import { sendNotificationSoundEvent } from "@/core/controller/ui/subscribeToNotificationSound"
 import { HostProvider } from "@/hosts/host-provider"
+import { resolveModelId } from "@/sdk/cline-session-factory"
 import { buildApiHandlerWithHostContext } from "@/sdk/sdk-api-handler"
 import { ShowMessageType } from "@/shared/proto/host/window"
 import { Logger } from "@/shared/services/Logger"
+import type { Mode } from "@/shared/storage/types"
 import { getGitDiff } from "@/utils/git"
 
 /**
@@ -251,10 +253,13 @@ export async function performCommitMsgGeneration(
 
 		const prompt = prompts.join("\n\n")
 
-		// Get the current API configuration
-		// Set to use Act mode for now by default
+		// Use the "Generate Commit" mode configuration when it has a model
+		// selected; otherwise fall back to Act mode so commit generation keeps
+		// working for users who never configured the Generate Commit mode.
 		const apiConfiguration = controller.stateManager.getApiConfiguration()
-		const currentMode = "act"
+		const commitProvider = apiConfiguration.commitModeApiProvider
+		const commitModelId = commitProvider ? resolveModelId(commitProvider, "commit", apiConfiguration) : undefined
+		const currentMode: Mode = commitModelId ? "commit" : "act"
 
 		// Build the API handler. Commit message generation is a fast one-shot
 		// transform that doesn't need extended thinking; disabling reasoning also

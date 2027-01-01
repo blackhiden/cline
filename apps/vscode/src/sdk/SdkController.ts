@@ -1626,7 +1626,7 @@ export class Controller {
 	 * Act, so its completion rows render as Act output even while the user's
 	 * saved local mode is Plan.
 	 */
-	private getDisplayedTaskMode(): Mode {
+	private getDisplayedTaskMode(): "plan" | "act" {
 		if (this.task && isCloudSessionId(this.task.taskId)) {
 			return CLOUD_SESSION_MODE
 		}

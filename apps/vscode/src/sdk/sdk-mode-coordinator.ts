@@ -101,6 +101,9 @@ export class SdkModeCoordinator {
 		if (from !== "plan" && from !== "act") {
 			return
 		}
+		if (to !== "plan" && to !== "act") {
+			return
+		}
 		if (this.modeSwitchNoticeSessionId !== sessionId) {
 			// A stale notice for another session is superseded rather than merged:
 			// round-trip cancellation only makes sense within one transcript.

@@ -99,7 +99,11 @@ const ApiOptions = ({
 	const clineProviderRemoved = !useClineProviderCapabilities().canUseClineProvider
 
 	const configuredProvider =
-		currentMode === "plan" ? apiConfiguration?.planModeApiProvider : apiConfiguration?.actModeApiProvider
+		currentMode === "plan"
+			? apiConfiguration?.planModeApiProvider
+			: currentMode === "act"
+				? apiConfiguration?.actModeApiProvider
+				: apiConfiguration?.commitModeApiProvider
 	const selectedProvider =
 		isOnboarding && (!configuredProvider || isClineManagedProvider(configuredProvider))
 			? ""

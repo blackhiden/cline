@@ -75,7 +75,12 @@ export const QwenCodeProvider = ({ showModelOptions, isPopup, currentMode }: Qwe
 						label="Model"
 						models={models}
 						onChange={(modelId) => {
-							const fieldName = currentMode === "plan" ? "planModeApiModelId" : "actModeApiModelId"
+							const fieldName =
+								currentMode === "plan"
+									? "planModeApiModelId"
+									: currentMode === "act"
+										? "actModeApiModelId"
+										: "commitModeApiModelId"
 							handleFieldChange(fieldName, modelId)
 						}}
 						selectedModelId={selectedModelId}

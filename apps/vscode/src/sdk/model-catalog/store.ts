@@ -40,6 +40,7 @@ type ProviderSettingsPatchKey = "apiKey" | "baseUrl" | "apiLine" | "headers" | "
 type ModelInfoKeys = {
 	readonly plan: keyof ApiConfiguration & SettingsKey
 	readonly act: keyof ApiConfiguration & SettingsKey
+	readonly commit: keyof ApiConfiguration & SettingsKey
 }
 
 const providerConfigStateKeys: Record<ProviderSettingsPatchKey, Partial<Record<string, SecretKey | SettingsKey>>> = {
@@ -106,19 +107,35 @@ const providerConfigStateKeys: Record<ProviderSettingsPatchKey, Partial<Record<s
 }
 
 const modelInfoKeysByProvider: Partial<Record<string, ModelInfoKeys>> = {
-	openrouter: { plan: "planModeOpenRouterModelInfo", act: "actModeOpenRouterModelInfo" },
-	cline: { plan: "planModeClineModelInfo", act: "actModeClineModelInfo" },
-	openai: { plan: "planModeOpenAiModelInfo", act: "actModeOpenAiModelInfo" },
-	litellm: { plan: "planModeLiteLlmModelInfo", act: "actModeLiteLlmModelInfo" },
-	requesty: { plan: "planModeRequestyModelInfo", act: "actModeRequestyModelInfo" },
-	groq: { plan: "planModeGroqModelInfo", act: "actModeGroqModelInfo" },
-	baseten: { plan: "planModeBasetenModelInfo", act: "actModeBasetenModelInfo" },
-	huggingface: { plan: "planModeHuggingFaceModelInfo", act: "actModeHuggingFaceModelInfo" },
-	"huawei-cloud-maas": { plan: "planModeHuaweiCloudMaasModelInfo", act: "actModeHuaweiCloudMaasModelInfo" },
-	oca: { plan: "planModeOcaModelInfo", act: "actModeOcaModelInfo" },
-	aihubmix: { plan: "planModeAihubmixModelInfo", act: "actModeAihubmixModelInfo" },
-	hicap: { plan: "planModeHicapModelInfo", act: "actModeHicapModelInfo" },
-	"vercel-ai-gateway": { plan: "planModeVercelAiGatewayModelInfo", act: "actModeVercelAiGatewayModelInfo" },
+	openrouter: {
+		plan: "planModeOpenRouterModelInfo",
+		act: "actModeOpenRouterModelInfo",
+		commit: "commitModeOpenRouterModelInfo",
+	},
+	cline: { plan: "planModeClineModelInfo", act: "actModeClineModelInfo", commit: "commitModeClineModelInfo" },
+	openai: { plan: "planModeOpenAiModelInfo", act: "actModeOpenAiModelInfo", commit: "commitModeOpenAiModelInfo" },
+	litellm: { plan: "planModeLiteLlmModelInfo", act: "actModeLiteLlmModelInfo", commit: "commitModeLiteLlmModelInfo" },
+	requesty: { plan: "planModeRequestyModelInfo", act: "actModeRequestyModelInfo", commit: "commitModeRequestyModelInfo" },
+	groq: { plan: "planModeGroqModelInfo", act: "actModeGroqModelInfo", commit: "commitModeGroqModelInfo" },
+	baseten: { plan: "planModeBasetenModelInfo", act: "actModeBasetenModelInfo", commit: "commitModeBasetenModelInfo" },
+	huggingface: {
+		plan: "planModeHuggingFaceModelInfo",
+		act: "actModeHuggingFaceModelInfo",
+		commit: "commitModeHuggingFaceModelInfo",
+	},
+	"huawei-cloud-maas": {
+		plan: "planModeHuaweiCloudMaasModelInfo",
+		act: "actModeHuaweiCloudMaasModelInfo",
+		commit: "commitModeHuaweiCloudMaasModelInfo",
+	},
+	oca: { plan: "planModeOcaModelInfo", act: "actModeOcaModelInfo", commit: "commitModeOcaModelInfo" },
+	aihubmix: { plan: "planModeAihubmixModelInfo", act: "actModeAihubmixModelInfo", commit: "commitModeAihubmixModelInfo" },
+	hicap: { plan: "planModeHicapModelInfo", act: "actModeHicapModelInfo", commit: "commitModeHicapModelInfo" },
+	"vercel-ai-gateway": {
+		plan: "planModeVercelAiGatewayModelInfo",
+		act: "actModeVercelAiGatewayModelInfo",
+		commit: "commitModeVercelAiGatewayModelInfo",
+	},
 }
 
 // In-memory selection envelope for providers that have a mode-specific model
@@ -149,8 +166,8 @@ function memoryKey(providerId: ProviderId, mode: Mode): string {
 	return `${providerId}:${mode}`
 }
 
-function modePair<T>(mode: Mode, plan: T, act: T): T {
-	return mode === "plan" ? plan : act
+function modePair<T>(mode: Mode, plan: T, act: T, commit: T): T {
+	return mode === "plan" ? plan : mode === "act" ? act : commit
 }
 
 function patchValue<T>(value: T | null | undefined): T | undefined {
@@ -712,10 +729,14 @@ function getModelIdKey(providerId: ProviderId, mode: Mode): keyof ApiConfigurati
 
 function getModelInfoKey(providerId: ProviderId, mode: Mode): (keyof ApiConfiguration & SettingsKey) | undefined {
 	const keys = modelInfoKeysByProvider[providerKey(providerId)]
-	return keys ? modePair(mode, keys.plan, keys.act) : undefined
+	return keys ? modePair(mode, keys.plan, keys.act, keys.commit) : undefined
 }
 
 function syncedModes(mode: Mode): Mode[] {
+	// Generate Commit mode is always independent and never synced with Plan/Act.
+	if (mode === "commit") {
+		return ["commit"]
+	}
 	return StateManager.get().getGlobalSettingsKey("planActSeparateModelsSetting") ? [mode] : ["plan", "act"]
 }
 
@@ -897,7 +918,9 @@ function readSelectionFromState(providerId: ProviderId, mode: Mode): ResolvedMod
 	if (modelInfoKey) {
 		const modelInfo = apiConfiguration[modelInfoKey]
 		if (typeof modelId !== "string" || modelId.length === 0) {
-			return readSelectionFromProviderSettings(providerId)
+			// Generate Commit mode is independent: never fall back to the shared
+			// providers.json selection (that belongs to Plan/Act).
+			return mode === "commit" ? rememberedSelection : readSelectionFromProviderSettings(providerId)
 		}
 		// The mode-specific model id alone identifies the selection; the state
 		// modelInfo snapshot is optional input for legacy migration and, for
@@ -913,8 +936,13 @@ function readSelectionFromState(providerId: ProviderId, mode: Mode): ResolvedMod
 		)
 	}
 
-	const providerSettingsSelection = readSelectionFromProviderSettings(providerId)
-	const activeProvider = mode === "plan" ? apiConfiguration.planModeApiProvider : apiConfiguration.actModeApiProvider
+	const providerSettingsSelection = mode === "commit" ? undefined : readSelectionFromProviderSettings(providerId)
+	const activeProvider =
+		mode === "plan"
+			? apiConfiguration.planModeApiProvider
+			: mode === "act"
+				? apiConfiguration.actModeApiProvider
+				: apiConfiguration.commitModeApiProvider
 	const provider = providerForStorage(providerId)
 	if (activeProvider !== provider) {
 		return rememberedSelection ?? providerSettingsSelection
@@ -971,7 +999,11 @@ export function createProviderConfigStore(): ProviderConfigStore {
 		},
 
 		commitSelection(providerId: ProviderId, mode: Mode, selection: ModelSelection, baseModelInfoHint?: ModelInfo): void {
-			writeSelectionToProviderSettings(providerId, selection)
+			// Generate Commit mode is independent: do not overwrite the shared
+			// providers.json selection that Plan/Act fall back to.
+			if (mode !== "commit") {
+				writeSelectionToProviderSettings(providerId, selection)
+			}
 			if (selection.overrides !== undefined) {
 				writeModelOverrides(providerId, selection.modelId, selection.overrides)
 			}
